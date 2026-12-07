@@ -35,7 +35,7 @@ Points that need care:
 - To have your code running: run your checks, then `<send> <environment> "restart: <what changed>"`, and wait for "server up".
 - Testers report bugs in the shared document and ping you. Fix, ask for a restart, mark the bug fixed with the commit.
 - <Consumer only:> keep stable selectors (`data-testid` or accessible names) on what testers check, and list them in the shared document.
-- Keep your line of the status board current, and say "ready for testing" only when your code is running.
+- Tick your Plan items (`[ ]` to `[x]`) as you finish them, and keep your line of the status board current, and say "ready for testing" only when your code is running.
 - Once round 1 passes, run your own reviews (<the repository's review agents or checklists>) and fix what they find before the final round: a change after a passed round costs a regression round.
 - A joint task with a tester (a trigger only you know how to fire): arrange it with the tester directly and write the steps in the shared document.
 

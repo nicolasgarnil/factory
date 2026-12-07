@@ -31,7 +31,7 @@ The coordinator is `<coordinator>`. The shared document is `<shared>/COORDINATIO
 - Environment problems reported by testers (login, data, accounts, servers): fix the data, never allow a stub, log what you changed.
 - Questions that change the design, or need an object outside your list: ask the coordinator.
 - Print environment variable names only, never their values.
-- Keep your line of the status board current.
+- Tick your Plan items (`[ ]` to `[x]`) as you finish them, and keep your line of the status board current.
 
 ## Cleanup, when the coordinator says the run is over
 

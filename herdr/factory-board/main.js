@@ -6,8 +6,10 @@ import { agents, terminals, theme, run, props, home, readTextFile, watchFolder, 
 import { parseCoordination, roleKey } from "./parse.js";
 
 const POLL_MS = 10000;
-const LOG_LINES = 15;
+const LOG_LINES = 50;
 const CARD_MIN_WIDTH = 260;
+const CARD_GAP = 12;
+const GROUP_PADDING = 12;
 const STATUS_LINES = 4;
 const BUG_CHARS = 110;
 const LOG_COLLAPSED_LINES = 2;
@@ -110,12 +112,36 @@ export default class FactoryBoard extends View {
 
     return root
       .child(this.header(t, board, cards))
-      .child(div().flex_1().min_h(0).id("body").overflow_y_scrollbar().child(
-        v_flex().p(16).gap(16)
-          .child(this.cardGrid(t, board, cards, colors))
-          .child((wide ? h_flex().items_start() : v_flex()).gap(16)
-            .child(this.bugsPanel(t, board, colors).when(wide, (el) => el.w("32%").flex_none()))
-            .child(this.logPanel(t, board, colors, wide).flex_1().min_w(0)))));
+      .child(v_flex().flex_1().min_h(0).p(16).gap(16)
+        .child(div().id("agents").flex_none().max_h("55%").overflow_y_scrollbar()
+          .child(this.agentSection(t, board, cards, colors)))
+        .child((wide ? h_flex().items_stretch() : v_flex()).flex_1().min_h(0).gap(16)
+          .child(this.planPanel(t, board, colors).flex_1().min_w(0).min_h(0))
+          .child(v_flex().gap(16).min_h(0).when(wide, (el) => el.w("40%").flex_none()).when(!wide, (el) => el.flex_1())
+            .child(this.bugsPanel(t, board, colors).flex_none().max_h(220))
+            .child(this.logPanel(t, board, colors, wide).flex_1().min_h(0)))));
+  }
+
+  agentSection(t, board, cards, colors) {
+    const inner = Math.max(CARD_MIN_WIDTH, this.width - 32);
+    const crew = cards.filter((c) => c.kind === "crew");
+    const groups = [["Implementation", "implementer"], ["Testing", "tester"]]
+      .map(([title, kind]) => [title, cards.filter((c) => c.kind === kind)])
+      .filter(([, list]) => list.length > 0);
+    const sideBySide = groups.length > 1 && inner >= 2 * (CARD_MIN_WIDTH + 2 * GROUP_PADDING) + CARD_GAP;
+    const groupWidth = sideBySide ? Math.floor((inner - CARD_GAP) / 2) : inner;
+    return v_flex().gap(CARD_GAP)
+      .when(crew.length > 0, (el) => el.child(this.cardGrid(t, board, crew, colors, inner, "crew")))
+      .child(h_flex().flex_wrap().gap(CARD_GAP).items_start()
+        .children(groups.map(([title, list]) => this.group(t, board, title, list, colors, groupWidth))));
+  }
+
+  group(t, board, title, list, colors, width) {
+    return v_flex().w(width).p(GROUP_PADDING).gap(10).rounded(10).border(1).border_color(t.border).bg(t.surface)
+      .child(h_flex().gap(6).items_center()
+        .child(div().text_size(12).font_semibold().text_color(t.muted).child(title.toUpperCase()))
+        .child(div().text_size(12).text_color(t.dim).child(String(list.length))))
+      .child(this.cardGrid(t, board, list, colors, width - 2 * GROUP_PADDING - 2, title));
   }
 
   notice(t, text) {
@@ -153,23 +179,21 @@ export default class FactoryBoard extends View {
       .child(div().text_size(12).text_color(t.muted).child(`${round.passed}/${round.total}${round.state ? ` ${round.state}` : ""}`));
   }
 
-  cardGrid(t, board, cards, colors) {
-    const gap = 12;
-    const inner = Math.max(CARD_MIN_WIDTH, this.width - 32);
-    const columns = Math.max(1, Math.floor((inner + gap) / (CARD_MIN_WIDTH + gap)));
-    const cardWidth = Math.floor((inner - gap * (columns - 1)) / columns);
-    return h_flex().flex_wrap().gap(gap).items_start()
-      .children(cards.map((c, i) => this.card(t, board, c, colors.get(c.key), cardWidth, i)));
+  cardGrid(t, board, cards, colors, inner, prefix) {
+    const columns = Math.max(1, Math.floor((inner + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP)));
+    const cardWidth = Math.floor((inner - CARD_GAP * (columns - 1)) / columns);
+    return h_flex().flex_wrap().gap(CARD_GAP).items_start()
+      .children(cards.map((c, i) => this.card(t, board, c, colors.get(c.key), cardWidth, `${prefix}-${i}`)));
   }
 
-  card(t, board, c, roleColor, width, i) {
+  card(t, board, c, roleColor, width, id) {
     const line = board.status.find((s) => s.key === c.key) ?? board.status.find((s) => s.address && s.address === c.address);
     const blocked = c.status === "blocked";
     const dotColor = { working: t.working, blocked: t.blocked, done: t.done, idle: t.idle }[c.status] ?? t.unknown;
     const reachable = isAddress(c.address) && c.status !== "gone";
     const dot = div().size(8).rounded(4).bg(dotColor).flex_none()
       .when(c.status === "working" || blocked, (el) => el.loop("opacity", { from: 0.35, to: 1, period: 1200 }));
-    return v_flex().id(`card-${i}`).w(width).h(136).p(12).gap(6).rounded(8).overflow_hidden()
+    return v_flex().id(`card-${id}`).w(width).h(136).p(12).gap(6).rounded(8).overflow_hidden()
       .bg(blocked ? withAlpha(t.blocked, "1f") : t.background)
       .border(blocked ? 2 : 1).border_color(blocked ? t.blocked : t.border)
       .when(reachable, (el) => el.hover((s) => s.border_color(blocked ? t.blocked : t.input))
@@ -188,11 +212,11 @@ export default class FactoryBoard extends View {
   }
 
   panel(t, title, count, body) {
-    return v_flex().gap(8)
+    return v_flex().gap(8).min_h(0)
       .child(h_flex().gap(6).items_center()
         .child(div().text_size(12).font_semibold().text_color(t.muted).child(title.toUpperCase()))
         .when(count !== null, (el) => el.child(div().text_size(12).text_color(t.dim).child(String(count)))))
-      .child(body);
+      .child(body.flex_1().min_h(0));
   }
 
   tag(t, who, color) {
@@ -204,24 +228,44 @@ export default class FactoryBoard extends View {
     const open = board.bugs.filter((b) => b.state === "open");
     const body = open.length === 0
       ? div().text_color(t.dim).text_size(12).child("No open bugs.")
-      : v_flex().gap(6).children(open.map((b, i) => v_flex().id(`bug-${i}`).p(10).gap(4).rounded(6)
+      : div().id("bugs").overflow_y_scrollbar().child(v_flex().gap(6).children(open.map((b, i) => v_flex().id(`bug-${i}`).p(10).gap(4).rounded(6)
         .bg(t.background).border(1).border_color(t.border)
         .child(h_flex().gap(6).items_center().flex_wrap()
           .child(this.tag(t, b.from, colors.get(roleKey(b.from.split(/[ ,]/)[0]))))
           .child(div().text_size(11).text_color(t.dim).child("→"))
           .child(div().text_size(11).text_color(t.muted).child(b.to)))
-        .child(div().text_size(12).line_height(1.35).child(clip(b.text, BUG_CHARS)))));
+        .child(div().text_size(12).line_height(1.35).child(clip(b.text, BUG_CHARS))))));
     return this.panel(t, "Open bugs", open.length, body);
+  }
+
+  planPanel(t, board, colors) {
+    const plan = board.plan;
+    const left = plan.filter((p) => !p.done);
+    const done = plan.filter((p) => p.done);
+    const row = (p, i) => h_flex().id(`plan-${p.done ? "done" : "left"}-${i}`).items_start().gap(10).px(10).py(7)
+      .when(i > 0 || p.done, (el) => el.border_t(1).border_color(t.border))
+      .child(div().w(14).flex_none().text_size(12).text_color(p.done ? t.done : t.dim).child(p.done ? "✓" : "○"))
+      .child(div().w(96).flex_none().child(this.tag(t, p.owner, colors.get(roleKey(p.owner)))))
+      .child(div().flex_1().min_w(0).text_size(12.5).line_height(1.35).text_color(p.done ? t.dim : t.foreground).child(p.text));
+    const share = plan.length > 0 ? done.length / plan.length : 0;
+    const body = plan.length === 0
+      ? div().text_color(t.dim).text_size(12).child("No Plan section yet.")
+      : v_flex().gap(8)
+        .child(div().h(6).rounded(3).bg(t.border).overflow_hidden().flex_none()
+          .child(div().h_full().w(`${Math.round(share * 100)}%`).rounded(3).bg(t.done)))
+        .child(v_flex().id("plan").flex_1().min_h(0).overflow_y_scrollbar().rounded(6).border(1).border_color(t.border).bg(t.background)
+          .children([...left.map(row), ...done.map(row)]));
+    return this.panel(t, "Plan", `${done.length}/${plan.length} done, ${left.length} left`, body);
   }
 
   logPanel(t, board, colors, wide) {
     const entries = board.log.slice(-LOG_LINES).reverse();
-    const logWidth = (this.width - 48) * (wide ? 0.68 : 1);
+    const logWidth = (this.width - 48) * (wide ? 0.4 : 1);
     const collapsedChars = Math.max(60, Math.floor((logWidth - 190) / CHAR_WIDTH) * LOG_COLLAPSED_LINES - 4);
     const toggle = (index) => { if (this.expanded.has(index)) this.expanded.delete(index); else this.expanded.add(index); };
     const body = entries.length === 0
       ? div().text_color(t.dim).text_size(12).child("No log entries yet.")
-      : v_flex().id("log").max_h(520).overflow_y_scrollbar().rounded(6).border(1).border_color(t.border).bg(t.background)
+      : v_flex().id("log").overflow_y_scrollbar().rounded(6).border(1).border_color(t.border).bg(t.background)
         .children(entries.map((e, i) => h_flex().id(`entry-${e.index}`).items_start().gap(10).px(10).py(8)
           .when(i > 0, (el) => el.border_t(1).border_color(t.border))
           .when(e.text.length > collapsedChars, (el) => el.hover((s) => s.bg(t.surface))

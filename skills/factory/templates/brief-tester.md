@@ -48,7 +48,7 @@ If a case cannot be exercised in this environment, say so in the Log with the re
 - Report display or request bugs only once the owner's status line says ready for testing: before that you may be testing a half-edited tree.
 - When a bug is marked fixed, rerun the case and write the outcome.
 - Record every external object id you create, so the environment agent can clean up.
-- Keep your line of the status board current.
+- Tick your Plan items (`[ ]` to `[x]`) as you finish them, and keep your line of the status board current.
 
 ## Done
 

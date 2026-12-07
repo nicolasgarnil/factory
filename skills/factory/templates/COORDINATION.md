@@ -88,6 +88,14 @@ Owner: environment agent. Every account is ready: <list what "ready" means for t
 Owner: <provider implementer>. Status: **PROPOSAL** (coordinator). The owner marks it **FINAL** before implementing.
 <Endpoints, fields, types, nullability, errors, compatibility with released clients.>
 
+## Plan
+
+Owner: coordinator writes the items; each owner ticks its own in place when done.
+Format: `- [ ] <owner>: <item>`, one item per release note line or behaviour to build, prove or set up.
+
+- [ ] <implementer A>: <item>
+- [ ] <tester 1>: <case>
+
 ## Status board
 
 One line per agent, kept current by that agent.

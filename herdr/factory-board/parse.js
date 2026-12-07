@@ -72,7 +72,15 @@ function parseAgents(lines) {
       folder: folderCol >= 0 ? plain(r[folderCol]) : "",
       branch: branchCol >= 0 ? plain(r[branchCol]) : "",
     }))
+    .map((a) => ({ ...a, kind: agentKind(a.branch) }))
     .filter((a) => a.role);
+}
+
+// Implementers own a branch, testers are read only, the rest (coordinator, environment) is crew.
+function agentKind(branch) {
+  if (/read only/i.test(branch)) return "tester";
+  if (branch && !/^none\b/i.test(branch)) return "implementer";
+  return "crew";
 }
 
 const OUTSIDE_RUN = /not part of the|outside the run/i;
@@ -111,6 +119,15 @@ function parseLog(lines) {
   });
 }
 
+function parsePlan(lines) {
+  return bullets(lines).map((b) => {
+    const m = /^\[([ xX])\]\s*(?:([^:]{1,40}?):\s+)?(.*)$/.exec(b.first);
+    if (!m || /^<.*>$/.test(m[3].trim())) return null;
+    const text = [m[3], ...b.rest.map((l) => l.trim())].join(" ");
+    return { done: m[1] !== " ", owner: plain(m[2] ?? ""), text: plain(text) };
+  }).filter(Boolean);
+}
+
 function parseRounds(lines) {
   return bullets(lines).map((b) => {
     const m = /^(.+?):\s*(\d+)\s*\/\s*(\d+)\s*(\w+)?/.exec(plain(b.first));
@@ -131,6 +148,7 @@ export function parseCoordination(text) {
     status: parseStatus(section(sections, "status board", "status")),
     bugs: parseBugs(section(sections, "bugs")),
     log: parseLog(section(sections, "log")),
+    plan: parsePlan(section(sections, "plan")),
     rounds,
     round: [...rounds].reverse().find((r) => r.state === "running") ?? rounds[rounds.length - 1] ?? null,
     changes: bullets(section(sections, "changes since")).length,
