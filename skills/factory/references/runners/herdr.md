@@ -35,7 +35,7 @@ Target: one space with a friendly human name (never a ticket id), holding:
 - the coordinator in its own tab;
 - the environment agent and each implementer in their own full tab, named after the role, never split;
 - the testers in one `testers` tab, split side by side only while they run in parallel (a single tester gets an unsplit tab);
-- the coordination file in a `shared doc` tab.
+- the factory board in a `board` tab: a summary of the coordination file and every agent's live status (see below).
 
 
 Herdr cannot move a tab to another space and the coordinator cannot move itself, so build the layout in the coordinator's own space.
@@ -63,14 +63,15 @@ herdr-app do pane.split '{"direction":"right","pane":"<tester pane 1>","argv":["
 
 Build the JSON with a short script (Python `json.dumps`) when the prompt has quotes.
 
-Coordination file tab, reloading every three seconds, as the `argv` of `tab.new --name "shared doc" --space <own space>`:
+Board tab: the `factory-board` mod of this plugin (`herdr/factory-board/` at the repository root) shows the run name, the current round, open bugs and pending changes, one card per agent with its live status and status line (click to focus it), and the latest Log entries.
+Install it once by linking the mod folder into Herdr's mods folder, then open it on the run's file:
 
 ```sh
-nvim -R '+set autoread updatetime=1500' \
-  '+autocmd CursorHold,CursorHoldI,FocusGained,BufEnter * silent! checktime' \
-  '+call timer_start(3000, {-> execute("silent! checktime")}, {"repeat": -1})' \
-  <shared>/COORDINATION.md
+ln -s <plugin root>/herdr/factory-board ~/.config/herdr-app/mods/factory-board
+herdr-app do tab.new '{"name":"board","space":"<own space>","mod":"factory-board","props":{"file":"<shared>/COORDINATION.md"},"focus":false}'
 ```
+
+An agent table row that says it is not part of the run is left off the board.
 
 After launch, `herdr-app ls` maps each pane to its terminal id: write the ids in the agents table, then `hc read --lines 0 <t>` on each to check it is not stuck on a trust or permission dialog.
 

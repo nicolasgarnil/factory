@@ -21,7 +21,7 @@ It pays off when a change spans several repositories or needs proof through the 
 Start a session on your strongest model and give it a ticket with a settled design:
 
 ```
-/factory:factory TECH-1234
+/factory TECH-1234
 ```
 
 or say "run the factory on TECH-1234". It asks its questions once, with defaults, then launches and coordinates the agents.

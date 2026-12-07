@@ -60,7 +60,7 @@ Restart a client dev server after agents switch branches under it: a stale build
 ## Bug loop
 
 1. Tester appends to "Bugs and questions": `- [open] <from> -> <to>: <what>, <how to reproduce>, <evidence>`, then pings the owner (provider implementer for wrong data, consumer implementer for display, both when unsure).
-2. Owner fixes, asks for a restart, marks the line `[fixed]` with the commit.
+2. Owner fixes, asks for a restart, and changes the bug's own tag in place from `[open]` to `[fixed]`, adding the commit; an answered question becomes `[answered]` the same way.
 3. Tester reruns the case on the new code and logs the outcome.
 4. Environment problems (data, accounts, servers) go to the environment agent, which fixes the data rather than allow a stub. It escalates to you only what changes the design or needs a new third party object.
 

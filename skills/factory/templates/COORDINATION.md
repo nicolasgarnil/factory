@@ -3,13 +3,21 @@
 Shared by every agent on <TICKET-A> (<repo A>) and <TICKET-B> (<repo B>).
 Read it before each work step: other agents change it.
 Edit only your own sections, with small targeted edits (never rewrite the whole file).
-"Bugs and questions" and "Log" are append only.
+"Bugs and questions" and "Log" are append only, except one edit: the owner of a bug changes its tag in place (`[open]` to `[fixed]` or `[answered]`) when it closes it, so the open count stays true.
 
 ## Goal
 
 <One sentence: what changes for the customer.>
 Tickets: <TICKET-A>, <TICKET-B>, readable through <the tracker's CLI or MCP server>.
-Done means: <targeted checks per repository pass>, and <each observable end-to-end outcome, per variant>.
+Done means: <targeted checks per repository pass>, every release note line below proven by a tester case, and <each observable end-to-end outcome, per variant>.
+
+## Release notes
+
+Owner: coordinator. Written first and approved by the user; everything else derives from them.
+
+- Customers: <what they notice>
+- Partners or API consumers: <what changes for them, or "nothing">
+- Support: <what to expect, any action>
 
 ## Agents
 
@@ -94,6 +102,10 @@ One line per agent, kept current by that agent.
 
 Owner: coordinator; implementers add their commit. Emptied when a round passes.
 Format: `- <change, as written in the spec>, <behaviour it touches>, <commit, once implemented>`.
+
+## Rounds
+
+Owner: coordinator. One line per round, updated in place. Format: `- <round name>: <passed>/<total> <planned|running|passed|failed>`.
 
 ## Bugs and questions
 

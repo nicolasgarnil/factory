@@ -43,6 +43,13 @@ Do not start without:
 
 If the design is not settled, stop and settle it with the user first: agents amplify an unclear design into rework.
 
+### Release notes first
+
+Work backwards: before anything else, write the release notes the change would ship with, and get the user's approval on them.
+They say, per audience (customers, partners or API consumers, support), what each will notice: what is new, what changes, what stays the same, and any action they must take.
+Write them in the "Release notes" section of the coordination file and on the tickets.
+Everything after derives from them: a design that cannot deliver a line is reopened, a line no test proves is not done, and a behaviour the notes do not mention is either added to them or questioned.
+
 ## 1. Ask once, with defaults
 
 Ask only what you cannot find out yourself, as one numbered list, each item with a default, so a single "go" settles it:
@@ -118,9 +125,9 @@ Write one brief per role from the templates (`brief-<role>.md`), one subfolder p
 Rules that make this work:
 
 - Each agent edits only its own sections, with small targeted edits, never a whole-file rewrite.
-- "Bugs and questions" and "Log" are append only.
-- Done is defined once, in observable terms, in the Goal section, from the design's full list of behaviours (every path, including background and off-session ones), not from the happy path.
-  Each behaviour maps to at least one tester case; a behaviour no tester can exercise in this environment is named as such up front.
+- "Bugs and questions" and "Log" are append only, except one edit: the owner of a bug changes its tag in place (`[open]` to `[fixed]` or `[answered]`) when it closes it, so the open count stays true.
+- Done is defined once, in observable terms, in the Goal section, from the approved release notes and the design's full list of behaviours (every path, including background and off-session ones), not from the happy path.
+  Each release note line and each behaviour maps to at least one tester case; a behaviour no tester can exercise in this environment is named as such up front.
 - A brief lists what to read first, setup, the first deliverable, what to build with starting points in the code, points that need care, working rules, what done means, how to report.
 
 ## 6. Launch
@@ -141,12 +148,12 @@ The consumer builds against FINAL at once and regenerates types from the running
 
 1. Round 0, baseline: at launch, testers run the smallest case on the unchanged code.
    It proves the harness, login, data and grant path before the change exists, and surfaces environment problems while implementers are still busy.
-2. Round 1, the change: a fixed list of cases in the tester brief, each recorded as what the UI showed, the external record, and the resulting state.
+2. Round 1, the change: keep the "Rounds" section of the coordination file current for every round (cases passed out of total, state); a fixed list of cases in the tester brief, each recorded as what the UI showed, the external record, and the resulting state.
 3. Bug loop: a failure goes in "Bugs and questions" with steps, expected, seen, evidence, then a ping to the owner.
    The owner fixes, asks the environment agent for a restart, marks it fixed; the tester reruns and logs the outcome.
 4. Reviews before the last round: implementers run their own reviews (repository rules, partner or compatibility reviewers) once round 1 passes, and before any final round, never after it.
 5. Regression round: any code change after a passed round gets a short round sized to the change (the cases that touch the changed path, plus a check for what the change added).
-6. Coverage round: before declaring done, check the design's list of behaviours against the cases actually run, and open a round for anything no tester touched.
+6. Coverage round: before declaring done, check every release note line and the design's list of behaviours against the cases actually run, and open a round for anything no tester touched.
    A joint task (a tester needing a trigger only the implementer knows) is arranged between those two agents directly, steps written in the coordination file; you do not relay.
 7. Spot check: verify a sample of the testers' claims yourself against the external system (for example read two of the invoices they cite) before reporting success.
 8. Definition of done: implementers' targeted checks and reviews green, every case passes on the final code, every behaviour covered or named as untestable, work committed locally.
@@ -165,7 +172,7 @@ Keep the agents and the environment up until the user says the iteration is done
 Changes are specified during the iteration and implemented only at its end: the spec stays the source of truth, and code changes mid iteration would restart the servers under the user while they test.
 
 1. The user asks for a change while testing.
-2. Write it into the spec first: the tickets, and "Decided design" in the coordination file, and add it to the list "Changes since the last passed round".
+2. Write it into the spec first: the release notes when the change is visible, the tickets, and "Decided design" in the coordination file, and add it to the list "Changes since the last passed round".
    Agents may complete the spec part (for example a contract delta marked PROPOSED), but nobody changes code yet.
 3. When the user says done, send the collected changes to the implementers that own the repositories; each records its commit on the list.
 4. Then the testers run a regression round sized to everything on the list, and only then go to wrap-up.
@@ -176,7 +183,8 @@ Changes are specified during the iteration and implemented only at its end: the 
 2. Verify each branch yourself: the commits are there, nothing is pushed, the files that had to stay untouched are still uncommitted.
 3. Check the definition of done against the evidence, not against the agents' summaries.
 4. Update each ticket so it describes what was built, not what was planned, and add the release prerequisites (migrations, config objects to create in live, flags, order of releases).
-5. Report to the user, in this order: release prerequisites, then the result with its evidence, what the environment could not test, the agents' open items passed on unfiltered, the decisions waiting for them (copy, pushes, PRs), and what is still running locally.
+   Finalise the release notes from what was built and proven: drop or reword any line a test did not prove, and post them on the tickets.
+5. Report to the user, in this order: release prerequisites, the final release notes, then the result with its evidence, what the environment could not test, the agents' open items passed on unfiltered, the decisions waiting for them (copy, pushes, PRs), and what is still running locally.
    Push and PRs only on their explicit go-ahead, one per push.
 6. Save the smoke tests on each ticket as a comment, for whoever touches this code next, built from the testers' `report.md`: per variant, the cases with their outcome and external record ids, the accounts and setup they needed, how to rerun them, and the bugs found with their fixing commit.
    Scripts that live only in the shared folder are lost with it: attach them, or write the steps in the comment.

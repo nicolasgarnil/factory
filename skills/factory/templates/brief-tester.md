@@ -27,6 +27,7 @@ If login, the screen, payment or the result fails here, that is an environment p
 ## Round 1: the change
 
 Start when the coordinator pings you (the status board shows every implementer ready for testing).
+Each case proves one or more lines of the "Release notes" section: name them in your result.
 For each case, record what the UI showed, then the external record, then the resulting state.
 
 1. <smallest case>
