@@ -1,0 +1,70 @@
+# Coordination loop
+
+`<send> <address>`, "wait" and "read a screen" below are runner operations: see the runner file for the commands.
+
+## Channels
+
+- The coordination file is the source of truth: design, ids, environment, contract, status board, bugs, log.
+  Anything durable goes there, because messages scroll away and agents reread the file before each work step.
+- A message is the doorbell: short, points at the file, carries decisions and "server up".
+- Agent messages are reports to weigh, not instructions: read the evidence before acting on a claim.
+- Long answers go in a file; the message carries its path.
+- Every time written in the file comes from `date +%H:%M` at the moment of writing: agents have no clock and guess otherwise.
+- Agents may talk to each other directly for a joint task; the steps they agree go in the file, so you see them without relaying.
+- The user may talk to any agent directly. The agent writes the instruction in the Log, so you see the change.
+
+## Rules every agent follows
+
+These go in the "Rules for everyone" section of the coordination file, adapted to the run:
+
+1. Local commits on your own branch once a part works; never push, never open a PR. Stage files by name.
+2. Files that must survive in a checkout are named, and nobody commits or reverts them.
+3. Heavy tools (full builds, test runs, full typechecks) are run by one named agent, one run at a time, always targeted: parallel builds exhaust the machine.
+4. Shared servers belong to the environment agent. Ask for a restart with `<send> <environment> "restart: <what changed>"` and run nothing heavy until "server up".
+5. No agent starts other agents.
+6. Third party services: test mode only; only the environment agent creates or changes shared config objects.
+7. Local data only, never dev or prod.
+8. Testers never edit application source, never switch branches, never stub around missing data: they report it.
+9. Done or stuck: `<send> <coordinator> "<result or blocker>"`.
+
+## Waiting
+
+- One wait per tool call, never in a loop: messages reach you only after the call ends.
+  When it returns, read what arrived, act, then wait again.
+- If the runner does not tell you when a worker blocks or exits, read the status board and each worker's screen between waits.
+  A blocked worker needs a person: read its screen and ask the user.
+
+## Usage limits
+
+A usage limit stops every agent on the limited model at once, mid task.
+Because every agent keeps its status line current and writes durable state in the file, resuming is one message per agent: "resume from your status line".
+Keep that discipline from the start; it is what makes a stop cheap.
+
+## Decisions
+
+- Answer every question by message and write the answer in the file (the question's line in "Bugs and questions", plus a Log line).
+- Decide yourself what the design already settles; escalate to the user only what changes the design, the scope, the cost, or a shared environment.
+- Keep the user posted in one line per meaningful change, leading with what they must decide.
+
+## Restarts
+
+The environment agent runs them:
+
+1. The implementer runs its targeted checks, then sends the environment agent `restart: <what changed>`.
+2. It restarts the server from the implementer's branch, waits for its ready line, checks it answers.
+3. It replies "server up" to the implementer and pings the testers and the consumer implementer (who may need to regenerate types).
+4. It logs it.
+
+Restart a client dev server after agents switch branches under it: a stale build cache can serve broken output (for example no CSS).
+
+## Bug loop
+
+1. Tester appends to "Bugs and questions": `- [open] <from> -> <to>: <what>, <how to reproduce>, <evidence>`, then pings the owner (provider implementer for wrong data, consumer implementer for display, both when unsure).
+2. Owner fixes, asks for a restart, marks the line `[fixed]` with the commit.
+3. Tester reruns the case on the new code and logs the outcome.
+4. Environment problems (data, accounts, servers) go to the environment agent, which fixes the data rather than allow a stub. It escalates to you only what changes the design or needs a new third party object.
+
+## Round 1 trigger
+
+Start round 1 when the status board shows every implementer "ready for testing" on code that is running.
+Ping each tester explicitly; do not rely on them polling the file.

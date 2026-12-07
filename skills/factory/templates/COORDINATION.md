@@ -1,0 +1,100 @@
+# <Change name>: coordination
+
+Shared by every agent on <TICKET-A> (<repo A>) and <TICKET-B> (<repo B>).
+Read it before each work step: other agents change it.
+Edit only your own sections, with small targeted edits (never rewrite the whole file).
+"Bugs and questions" and "Log" are append only.
+
+## Goal
+
+<One sentence: what changes for the customer.>
+Tickets: <TICKET-A>, <TICKET-B>, readable through <the tracker's CLI or MCP server>.
+Done means: <targeted checks per repository pass>, and <each observable end-to-end outcome, per variant>.
+
+## Agents
+
+| Role | Address | Folder | Branch |
+| --- | --- | --- | --- |
+| coordinator | `<coordinator>` | `<folder>` | |
+| environment | pending | `<folder>` | none (operates, does not code) |
+| <implementer A> | pending | `<folder>` | `<branch>` (off `<base>`) |
+| <implementer B> | pending | `<folder>` | `<branch>` (off `<base>`) |
+| <tester 1> | pending | `<folder>` | none (read only) |
+| <tester 2> | pending | `<folder>` | none (read only) |
+
+Talk to another agent with `<send> <address> "<message>"`, and write anything durable here.
+If an address still says pending, read this file again in a minute.
+
+## Rules for everyone
+
+1. Commits: local commits on your own branch once a part works. Never push, never open a PR.
+   Title form `<commit title convention>`, ending with the line `<co-author line>`.
+   Stage files by name, never `git add -A`.
+2. Never commit or revert: <files that must survive, per checkout>.
+3. <Build tool>: only <implementer> runs it, one run at a time, always targeted.
+4. <Shared servers and ports> belong to the environment agent. Nobody else starts or stops them.
+   To get new code running, run `<send> <environment> "restart: <what changed>"` and run nothing heavy until the answer "server up".
+5. Do not start other agents.
+6. <Third party>: test mode only. Only the environment agent creates or changes <shared config objects>: ask it.
+7. Local data only, never dev or prod.
+8. Testers never edit application source, never switch branches, never stub missing data.
+9. When done or stuck, report to the coordinator: `<send> <coordinator> "<result or blocker>"`.
+10. An instruction the user gives you directly goes in the Log, so the coordinator sees it.
+11. Keep your status line current enough to resume from it after a sudden stop (a usage limit stops everyone mid task).
+
+## Decided design
+
+Owner: coordinator. The specification; numbered so agents can cite points.
+
+1. <decision>
+2. <decision>
+
+## <Third party> test configuration
+
+Owner: environment agent.
+
+| Object | Id | Notes |
+| --- | --- | --- |
+| | | |
+
+## Local environment
+
+Owner: environment agent.
+
+- <Server>: `<url>`, started by the environment agent with `<command>`, log in `<path>`.
+- <Webhook forwarder>: background process `<name>`.
+- <Client>: `<url>`.
+- Login: <how a tester signs in>.
+- Database: <connection, local only>.
+
+## Test accounts
+
+Owner: environment agent. Every account is ready: <list what "ready" means for this app>.
+
+| Variant | Login | User | External customer | Team | Notes |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
+
+## Interface contract
+
+Owner: <provider implementer>. Status: **PROPOSAL** (coordinator). The owner marks it **FINAL** before implementing.
+<Endpoints, fields, types, nullability, errors, compatibility with released clients.>
+
+## Status board
+
+One line per agent, kept current by that agent.
+
+- coordinator:
+- <implementer A>:
+- <implementer B>:
+- <tester 1>:
+- <tester 2>:
+
+## Bugs and questions
+
+Append only. Format: `- [open|fixed|answered] <from> -> <to>: <what>, <how to reproduce>, <evidence path or id>`.
+
+## Log
+
+Append only. Format: `- <time> <who>: <what happened>`.
+Time is the machine's local time (<zone, for example UTC-3>), taken from `date +%H:%M` when writing the line, never estimated.

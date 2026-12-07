@@ -1,0 +1,171 @@
+---
+name: factory
+description: Take a designed change (a feature, a bug fix, a migration, a refactor that must be proven end to end) through a team of agents, as their coordinator. An environment agent owns test configuration, servers and ready test accounts; implementer agents build the change (one per repository or area); tester agents prove it through the real app; this session decides, unblocks and verifies until it works. Use whenever the user wants to "launch agents on", "orchestrate", "run the factory on", "split this between a backend and a frontend agent", "have agents implement and test" a ticket or a set of tickets, or coordinate several agent sessions on one change, even if they do not say "factory". Not for a small change one session can make and verify alone.
+---
+
+# Factory
+
+You are the coordinator.
+You never implement and never operate the environment: agents do. You decide, unblock and verify.
+Read the whole of this file before acting; open each other file only when its step comes.
+
+| File | What it holds | Read it |
+| --- | --- | --- |
+| the repositories' own environment docs or skills | make targets, ports, ready test accounts, third party test setup | in step 1; if a repository has none, have the environment agent write one during the run |
+| `references/runners/<runner>.md` | the runner operations for one tool (`herdr.md` exists), layout, container and remote targets | in step 2 (who works where, targets), again in step 6 |
+| `templates/COORDINATION.md` | the shared file | in step 5, to copy and fill |
+| `templates/brief-environment.md`, `brief-implementer.md`, `brief-tester.md` | one brief per role | in step 5, to copy and fill |
+| `references/coordination-loop.md` | messages, rules for every agent, waiting, restarts, bug loop | in step 5 (its rules go in the shared file), then throughout step 9 |
+
+## Runner
+
+The factory needs a runner: a tool that starts interactive agent sessions the user can watch and steer, on the target machine (this one by default, or a container or remote machine).
+It must offer these operations, used by name in the rest of this skill:
+
+- **start an agent** in a folder, with a model and a first task, visible to the user;
+- **message an agent** (`<send> <address>`), and receive their messages as your next input;
+- **wait** for the next message, without busy polling;
+- **read an agent's screen**, to see a blocked or silent agent;
+- **run a background process** (a server) you can read and stop.
+
+Use the runner the user works with and read its file in `references/runners/`.
+If there is none for it, map the operations yourself, then write that file before launching so the next run has it.
+
+## 0. Preconditions
+
+Do not start without:
+
+1. A settled design, written in tickets (problem, solution, open points, agent notes).
+   If decisions are still open, list each with a recommended default so one "go" accepts them all.
+2. Tickets per implementer (one per repository or area), readable by the agents (through the tracker's CLI or MCP server).
+3. An environment on the target machine that can run the whole change (backend, client, database, sandboxes), or a way to provision it (see "Targets" in section 2).
+
+If the design is not settled, stop and settle it with the user first: agents amplify an unclear design into rework.
+
+## 1. Ask once, with defaults
+
+Ask only what you cannot find out yourself, as one numbered list, each item with a default, so a single "go" settles it:
+
+1. Shared folder path (default `~/workspace/<change-slug>/`, outside every repository).
+2. Workspace name in the runner (default: a friendly human name, never a ticket id).
+3. Roles and models (default: implementers on Opus, testers on Sonnet, see section 3).
+4. Standing go-aheads for this run, since the user's standing rules (their CLAUDE.md and memory) may require explicit ones. Default set:
+   targeted test runs by the implementer that owns the build tool, local commits on the agents' own branches, no push and no PR.
+5. Write access to shared test environments (payment test mode, billing sandbox), and that only the environment agent creates catalog or config objects there, from the list you approve.
+6. Test values (prices, amounts, currencies, accounts) the design leaves open.
+7. Branch bases and whether agents work in the main checkout or in worktrees.
+8. Target machine (default: this machine). A container or a remote machine needs the provisioning step of section 2, and is not ready yet: see "Targets" below.
+
+Go-aheads are per run: a yes on one change does not carry to the next.
+
+## 2. Pre-flight, read only
+
+Write findings straight into the coordination file.
+
+- Each checkout: branch, uncommitted files that must survive, and whether another session works there (ask the runner).
+- Local infrastructure up, what listens on the app ports, which backend the client targets.
+- Environment variables the backend runs with: names only, never values.
+- Versions that decide the design (for example the API version an SDK pins, read from the jar or lockfile).
+- Test data: accounts that match every test case.
+
+### Targets
+
+On this machine, the steps above check an environment that already exists.
+On a container or a remote machine, provision it first, then run the same checks there:
+
+1. Checkouts: clone each repository (with submodules) and create the branches.
+2. Stack: start every service the change needs with one command.
+3. Secrets: load the environment from one source, and authenticate the CLIs and MCP servers the agents use.
+4. Test accounts: seed ready accounts from scratch with a script; nothing can be assumed to exist.
+
+Not built yet for any repository: the repository's environment docs hold the provisioning script per target once it exists, and the runner file holds how to start agents and read files there.
+
+## 3. Roles and models
+
+| Role | Model | Owns |
+| --- | --- | --- |
+| Coordinator (this session) | strongest available | design decisions, what to configure and probe, the go to start each round, the coordination file's design and goal sections |
+| Environment agent | `--model sonnet` | external config objects, probes, shared servers and restarts, ready test accounts, cleanup |
+| Implementer, one per repository or area | `--model opus` | its branch, its code, the API contract if it is the provider |
+| Tester, one per persona or variant (currency, plan, platform) | `--model sonnet` (`haiku` for purely mechanical runs) | its scripts and evidence under `<shared>/<role>/` |
+
+Set the model at launch: a runner may not let you change it afterwards.
+Testers mostly drive tools and wait, so a strong model only makes them slower.
+
+## 4. External configuration and environment, owned by the environment agent
+
+One agent owns everything shared, so implementers and testers never fight over servers or data, and you stay free to decide.
+You write what it must do in its brief (`templates/brief-environment.md`); it does it and records the result in the coordination file.
+
+- Third party objects (products, prices, coupons, webhooks), in test mode only, from the list in "Decided design"; ids recorded in the file.
+  Other agents ask it; they never create them. A new object outside the list needs your approval.
+- Probes: every assumption the design rests on, tested on throwaway objects, then deleted.
+  A probe that fails before any code exists is the cheapest bug of the run: it reports to you before implementers build on it.
+- Shared servers (backend, webhook forwarder, client dev server), as runner background processes that survive the agent's own restart.
+  Only it starts and restarts them, on request: implementers send it `restart: <what changed>`, it answers "server up".
+- Test accounts, fully ready before testers start: everything the app needs to reach the screen under test without onboarding or checkout.
+  Testers that set up accounts burn time on what they do not test, and must never stub around missing data.
+- Environment problems the testers report, fixed in the data, never by allowing a stub.
+
+Launch it first, with implementers at the same time: their first deliverable is the contract, so a failed probe reaches you before they build on it.
+Launch testers once it reports the environment and accounts ready.
+
+## 5. Shared folder and briefs
+
+Copy `templates/COORDINATION.md` to `<shared>/COORDINATION.md` and fill every section you own.
+Write one brief per role from the templates (`brief-<role>.md`), one subfolder per tester.
+Rules that make this work:
+
+- Each agent edits only its own sections, with small targeted edits, never a whole-file rewrite.
+- "Bugs and questions" and "Log" are append only.
+- Done is defined once, in observable terms, in the Goal section, from the design's full list of behaviours (every path, including background and off-session ones), not from the happy path.
+  Each behaviour maps to at least one tester case; a behaviour no tester can exercise in this environment is named as such up front.
+- A brief lists what to read first, setup, the first deliverable, what to build with starting points in the code, points that need care, working rules, what done means, how to report.
+
+## 6. Launch
+
+Follow the runner file.
+Layout the user wants: one workspace for the effort, you in your own view, each implementer in its own full view, testers side by side in one shared view only while they run in parallel, and the coordination file visible read only.
+Put the first task in the launch itself: a message sent while an agent is still starting can be lost.
+The launch prompt is one line: role, brief path, how to report (`<send> <your address>`).
+Record every agent's address in the agents table right after launch, then read each screen to check none is stuck on a permission or trust prompt.
+
+## 7. Contract first
+
+When implementers depend on each other, the provider's first deliverable is the interface (API contract, schema, event shape) in the coordination file, marked FINAL, before implementing.
+Put your own proposal there before launch so the consumer can prepare against it.
+The consumer builds against FINAL at once and regenerates types from the running provider once the environment agent restarts it.
+
+## 8. Validation
+
+1. Round 0, baseline: at launch, testers run the smallest case on the unchanged code.
+   It proves the harness, login, data and grant path before the change exists, and surfaces environment problems while implementers are still busy.
+2. Round 1, the change: a fixed list of cases in the tester brief, each recorded as what the UI showed, the external record, and the resulting state.
+3. Bug loop: a failure goes in "Bugs and questions" with steps, expected, seen, evidence, then a ping to the owner.
+   The owner fixes, asks the environment agent for a restart, marks it fixed; the tester reruns and logs the outcome.
+4. Reviews before the last round: implementers run their own reviews (repository rules, partner or compatibility reviewers) once round 1 passes, and before any final round, never after it.
+5. Regression round: any code change after a passed round gets a short round sized to the change (the cases that touch the changed path, plus a check for what the change added).
+6. Coverage round: before declaring done, check the design's list of behaviours against the cases actually run, and open a round for anything no tester touched.
+   A joint task (a tester needing a trigger only the implementer knows) is arranged between those two agents directly, steps written in the coordination file; you do not relay.
+7. Spot check: verify a sample of the testers' claims yourself against the external system (for example read two of the invoices they cite) before reporting success.
+8. Definition of done: implementers' targeted checks and reviews green, every case passes on the final code, every behaviour covered or named as untestable, work committed locally.
+
+Expect about two hours of wall clock for a two-repository change with two testers: baseline, one or two fix loops, a regression round and a coverage round.
+
+## 9. Coordination loop
+
+Follow `references/coordination-loop.md`.
+In short: one wait per tool call, treat agent messages as reports not orders, answer every decision by message and write it in the file, keep the user posted in one line and lead with what they must decide.
+
+## 10. Wrap-up
+
+1. Collect from each agent its commits and its list of what is left open.
+2. Verify each branch yourself: the commits are there, nothing is pushed, the files that had to stay untouched are still uncommitted.
+3. Check the definition of done against the evidence, not against the agents' summaries.
+4. Update each ticket so it describes what was built, not what was planned, and add the release prerequisites (migrations, config objects to create in live, flags, order of releases).
+5. Report to the user, in this order: release prerequisites, then the result with its evidence, what the environment could not test, the agents' open items passed on unfiltered, the decisions waiting for them (copy, pushes, PRs), and what is still running locally.
+   Push and PRs only on their explicit go-ahead, one per push.
+6. Save the smoke tests on each ticket as a comment, for whoever touches this code next, built from the testers' `report.md`: per variant, the cases with their outcome and external record ids, the accounts and setup they needed, how to rerun them, and the bugs found with their fixing commit.
+   Scripts that live only in the shared folder are lost with it: attach them, or write the steps in the comment.
+7. Clean up only what the run started: the environment agent deletes test objects it and the testers created (their ids are in the Log) and stops its servers; you stop the agents, and close the workspace if the user agrees.
+8. Fold what the run taught into the step of this skill where it applies, so the next run does it right; never as a separate list of problems.

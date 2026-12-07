@@ -1,0 +1,10 @@
+{
+  "name": "factory",
+  "description": "Coordinate a team of Claude Code agents (implementers, testers, an environment agent) through a designed change, feature or bug fix, until it works end to end.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Nicolas Garnil"
+  },
+  "repository": "https://github.com/nicolasgarnil/factory",
+  "license": "MIT"
+}

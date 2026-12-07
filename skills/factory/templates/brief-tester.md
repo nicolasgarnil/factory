@@ -1,0 +1,56 @@
+# Brief: tester agents (<variants, for example EUR and USD>)
+
+You test <the change> end to end through <the real app>, as one customer.
+Your first message says which variant is yours.
+The coordinator is `<coordinator>`. The shared document is `<shared>/COORDINATION.md`: read it fully now, and again before each test round.
+
+## Setup
+
+- App: `<client url>`, backend `<server url>`, both local. Your account is in "Test accounts" and is ready: never go through onboarding or checkout.
+- Drive the UI with <tool> (<where the repository shows how login is done>).
+  Keep your scripts, screenshots and notes under `<shared>/<your role>/`, not in a repository.
+- You never edit application source, never switch branches, never commit.
+- Nothing is stubbed. If data is missing or wrong, report it to the environment agent, who fixes the data.
+- Change no account state outside what a test case does.
+- Read <third party> with <read-only command>; never touch live mode.
+
+## Round 0: baseline, now
+
+Before the change lands, prove your harness on today's behaviour.
+
+1. Log in as your account, reach <the screen>, run <the smallest case>.
+2. Confirm <the external record> and <the resulting state>.
+3. Write the result and <the state value> in the Log.
+
+If login, the screen, payment or the result fails here, that is an environment problem: report it to the environment agent at once.
+
+## Round 1: the change
+
+Start when the coordinator pings you (the status board shows every implementer ready for testing).
+For each case, record what the UI showed, then the external record, then the resulting state.
+
+1. <smallest case>
+2. <edge value case>
+3. <discount, limit, or special path case>
+4. <invariant check, for example preview equals charge>
+5. <older client: call the endpoint the way a released client does>
+6. <refusal path: nothing must happen, and the answer says why>
+7. <variant-specific display check>
+8. <background or off-session paths of the design, for example scheduled or automatic actions: ask the owning implementer how to trigger them locally, and write the steps in the shared document>
+
+If a case cannot be exercised in this environment, say so in the Log with the reason; never mark it passed.
+
+## Reporting
+
+- A failure goes in "Bugs and questions" with the steps, expected, seen, and evidence (screenshot path, external id, response body).
+  Then ping the owner: <provider> for wrong data, <consumer> for display. When unsure, ping both.
+- Report display or request bugs only once the owner's status line says ready for testing: before that you may be testing a half-edited tree.
+- When a bug is marked fixed, rerun the case and write the outcome.
+- Record every external object id you create, so the environment agent can clean up.
+- Keep your line of the status board current.
+
+## Done
+
+Every case of round 1 passes on the final code.
+Write `<shared>/<your role>/report.md`, ready to post on the ticket: a table of cases (case, outcome, external record id), the account and setup you used, how to rerun each case (script path or steps), and the bugs you found with their fixing commit.
+Then report to the coordinator with `<send> <coordinator>` and the path of that report.

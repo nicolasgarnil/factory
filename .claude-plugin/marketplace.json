@@ -1,0 +1,14 @@
+{
+  "name": "nicolasgarnil",
+  "description": "Nicolas Garnil's Claude Code plugins.",
+  "owner": {
+    "name": "Nicolas Garnil"
+  },
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./",
+      "description": "Coordinate a team of Claude Code agents (implementers, testers, an environment agent) through a designed change, feature or bug fix, until it works end to end."
+    }
+  ]
+}
