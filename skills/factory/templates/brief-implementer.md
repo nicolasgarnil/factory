@@ -42,4 +42,5 @@ Points that need care:
 ## Done
 
 <Contract FINAL,> implementation complete, checks green, testers report every case passing, work committed locally (no push).
+Stay available afterwards: follow-up changes the user asks for while testing are written into the spec first, and come to you from the coordinator only when the user says the iteration is done. You may draft their contract delta, marked PROPOSED, but change no code until then; record each commit on the list "Changes since the last passed round".
 Then report to the coordinator with `<send> <coordinator>`: the list of commits, then what is left open, release prerequisites first (migrations, live config, flags, release order).

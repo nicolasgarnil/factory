@@ -90,6 +90,11 @@ One line per agent, kept current by that agent.
 - <tester 1>:
 - <tester 2>:
 
+## Changes since the last passed round
+
+Owner: coordinator; implementers add their commit. Emptied when a round passes.
+Format: `- <change, as written in the spec>, <behaviour it touches>, <commit, once implemented>`.
+
 ## Bugs and questions
 
 Append only. Format: `- [open|fixed|answered] <from> -> <to>: <what>, <how to reproduce>, <evidence path or id>`.
