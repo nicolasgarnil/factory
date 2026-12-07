@@ -268,13 +268,16 @@ export default class FactoryBoard extends View {
   planPanel(t, board, colors) {
     const bugs = board.bugs.map((b) => ({ done: b.state !== "open", owner: b.to, from: b.from, text: b.text, bug: true }));
     const items = [...board.plan, ...bugs];
-    const left = [...bugs.filter((p) => !p.done), ...board.plan.filter((p) => !p.done)];
+    const left = [...bugs.filter((p) => !p.done), ...board.plan.filter((p) => p.running), ...board.plan.filter((p) => !p.done && !p.running)];
     const done = [...board.plan.filter((p) => p.done), ...bugs.filter((p) => p.done)];
     const openBugs = bugs.filter((p) => !p.done).length;
+    const running = board.plan.filter((p) => p.running).length;
     const mark = (p) => p.done ? ["✓", t.ansi2] : p.bug ? ["!", t.blocked] : ["○", t.ansi3];
     const row = (p, i) => h_flex().id(`plan-${p.done ? "done" : "left"}-${i}`).items_start().gap(10).px(10).py(7)
       .when(i > 0 || p.done, (el) => el.border_t(1).border_color(t.border))
-      .child(div().w(16).flex_none().text_size(14).font_semibold().text_color(mark(p)[1]).child(mark(p)[0]))
+      .child(p.running
+        ? div().w(16).flex_none().text_size(14).text_color(t.working).frames(["◐", "◓", "◑", "◒"], 120).child("◐")
+        : div().w(16).flex_none().text_size(14).font_semibold().text_color(mark(p)[1]).child(mark(p)[0]))
       .child(div().w(96).flex_none().child(this.tag(t, p.owner, colors.get(roleKey(p.owner)))))
       .child(div().flex_1().min_w(0).text_size(12.5).line_height(1.35).text_color(p.done ? t.dim : t.foreground)
         .child(p.bug ? `Bug from ${p.from || "?"}: ${p.text}` : p.text));
@@ -292,7 +295,7 @@ export default class FactoryBoard extends View {
       ? h_flex().gap(6).items_center()
         .child(div().text_size(12).text_color(t.dim).child(`${done.length}/${items.length} done`))
         .child(div().text_size(14).font_semibold().text_color(t.ansi2).child("✓"))
-      : `${done.length}/${items.length} done, ${left.length} left${bugNote}`;
+      : `${done.length}/${items.length} done, ${left.length} left${running ? `, ${running} running` : ""}${bugNote}`;
     return this.panel(t, "Plan", count, body);
   }
 

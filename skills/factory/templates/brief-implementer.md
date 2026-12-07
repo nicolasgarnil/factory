@@ -35,12 +35,12 @@ Points that need care:
 - To have your code running: run your checks, then `<send> <environment> "restart: <what changed>"`, and wait for "server up".
 - Testers report bugs in the shared document and ping you. Fix, ask for a restart, mark the bug fixed with the commit.
 - <Consumer only:> keep stable selectors (`data-testid` or accessible names) on what testers check, and list them in the shared document.
-- Tick your Plan items (`[ ]` to `[x]`) as you finish them, and keep your line of the status board current, and say "ready for testing" only when your code is running.
-- Once round 1 passes, run your own reviews (<the repository's review agents or checklists>) and fix what they find before the final round: a change after a passed round costs a regression round.
+- Mark your Plan items `[~]` when you start one and `[x]` when it is finished, and keep your line of the status board current, and say "ready for testing" only when your code is running.
+- Run only the unit and integration tests your change affects. Do not run review agents, review skills or review checklists: reviewing is the user's, when they choose.
 - A joint task with a tester (a trigger only you know how to fire): arrange it with the tester directly and write the steps in the shared document.
 
 ## Done
 
-<Contract FINAL,> implementation complete, checks green, testers report every case passing, work committed locally (no push).
+<Contract FINAL,> implementation complete, affected tests green, testers report every case passing, work committed locally (no push).
 Stay available afterwards: follow-up changes the user asks for while testing are written into the spec first, and come to you from the coordinator only when the user says the iteration is done. You may draft their contract delta, marked PROPOSED, but change no code until then; record each commit on the list "Changes since the last passed round".
 Then report to the coordinator with `<send> <coordinator>`: the list of commits, then what is left open, release prerequisites first (migrations, live config, flags, release order).

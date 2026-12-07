@@ -121,10 +121,10 @@ function parseLog(lines) {
 
 function parsePlan(lines) {
   return bullets(lines).map((b) => {
-    const m = /^\[([ xX])\]\s*(?:([^:]{1,40}?):\s+)?(.*)$/.exec(b.first);
+    const m = /^\[([ xX~])\]\s*(?:([^:]{1,40}?):\s+)?(.*)$/.exec(b.first);
     if (!m || /^<.*>$/.test(m[3].trim())) return null;
     const text = [m[3], ...b.rest.map((l) => l.trim())].join(" ");
-    return { done: m[1] !== " ", owner: plain(m[2] ?? ""), text: plain(text) };
+    return { done: /x/i.test(m[1]), running: m[1] === "~", owner: plain(m[2] ?? ""), text: plain(text) };
   }).filter(Boolean);
 }
 

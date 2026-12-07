@@ -90,7 +90,7 @@ Owner: <provider implementer>. Status: **PROPOSAL** (coordinator). The owner mar
 
 ## Plan
 
-Owner: coordinator writes the items; each owner ticks its own in place when done.
+Owner: coordinator writes the items; each owner marks its own in place: `[~]` when it starts one, `[x]` when it is finished.
 Format: `- [ ] <owner>: <item>`, one item per release note line or behaviour to build, prove or set up.
 
 - [ ] <implementer A>: <item>

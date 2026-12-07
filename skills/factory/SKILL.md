@@ -154,12 +154,13 @@ The consumer builds against FINAL at once and regenerates types from the running
 2. Round 1, the change: keep the "Rounds" section of the coordination file current for every round (cases passed out of total, state); a fixed list of cases in the tester brief, each recorded as what the UI showed, the external record, and the resulting state.
 3. Bug loop: a failure goes in "Bugs and questions" with steps, expected, seen, evidence, then a ping to the owner.
    The owner fixes, asks the environment agent for a restart, marks it fixed; the tester reruns and logs the outcome.
-4. Reviews before the last round: implementers run their own reviews (repository rules, partner or compatibility reviewers) once round 1 passes, and before any final round, never after it.
+4. No reviews: agents never run review agents, review skills or review checklists on their own; reviewing is the user's, when they choose.
+   Agents' checks are the implementation's targeted tests (the unit and integration tests the change affects) and the testers' rounds, nothing more.
 5. Regression round: any code change after a passed round gets a short round sized to the change (the cases that touch the changed path, plus a check for what the change added).
 6. Coverage round: before declaring done, check every release note line and the design's list of behaviours against the cases actually run, and open a round for anything no tester touched.
    A joint task (a tester needing a trigger only the implementer knows) is arranged between those two agents directly, steps written in the coordination file; you do not relay.
 7. Spot check: verify a sample of the testers' claims yourself against the external system (for example read two of the invoices they cite) before reporting success.
-8. Definition of done: implementers' targeted checks and reviews green, every case passes on the final code, every behaviour covered or named as untestable, work committed locally.
+8. Definition of done: implementers' targeted tests green, every case passes on the final code, every behaviour covered or named as untestable, work committed locally.
 
 Expect about two hours of wall clock for a two-repository change with two testers: baseline, one or two fix loops, a regression round and a coverage round.
 
