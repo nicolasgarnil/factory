@@ -37,7 +37,7 @@ These go in the "Rules for everyone" section of the coordination file, adapted t
 ## Usage limits
 
 A usage limit stops every agent on the limited model at once, mid task.
-Because every agent keeps its status line current and writes durable state in the file, resuming is one message per agent: "resume from your status line".
+Because every agent keeps its status line current and writes durable state in the file, resuming is one message per agent: "resume from your status line and your latest Log entry".
 Keep that discipline from the start; it is what makes a stop cheap.
 
 ## Decisions

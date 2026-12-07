@@ -128,6 +128,7 @@ Rules that make this work:
 - "Bugs and questions" and "Log" are append only, except one edit: the owner of a bug changes its tag in place (`[open]` to `[fixed]` or `[answered]`) when it closes it, so the open count stays true.
 - The Plan lists what is done and what is left: one item per owner for each release note line or behaviour to build, prove or set up, ticked by its owner in place.
   A change added during the run gets its items there too.
+  An open bug is pending work like any unticked item: the run is not done while one is open, and the board lists open bugs with the Plan.
 - Done is defined once, in observable terms, in the Goal section, from the approved release notes and the design's full list of behaviours (every path, including background and off-session ones), not from the happy path.
   Each release note line and each behaviour maps to at least one tester case; a behaviour no tester can exercise in this environment is named as such up front.
 - A brief lists what to read first, setup, the first deliverable, what to build with starting points in the code, points that need care, working rules, what done means, how to report.

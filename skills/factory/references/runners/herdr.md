@@ -63,7 +63,7 @@ herdr-app do pane.split '{"direction":"right","pane":"<tester pane 1>","argv":["
 
 Build the JSON with a short script (Python `json.dumps`) when the prompt has quotes.
 
-Board tab: the `factory-board` mod of this plugin (`herdr/factory-board/` at the repository root) shows the run name, the current round, open bugs and pending changes, one card per agent with its live status and status line (click to focus it), implementers and testers grouped, the Plan (what is left, then what is done), and the Log.
+Board tab: the `factory-board` mod of this plugin (`herdr/factory-board/` at the repository root) shows the run name, the current round, open bugs and pending changes, one card per agent with its live status and status line (click to focus it), implementers and testers grouped, the Plan with open bugs as pending items (what is left, then what is done), and the Log, in panels resized by dragging.
 Install it once by linking the mod folder into Herdr's mods folder, then open it on the run's file:
 
 ```sh

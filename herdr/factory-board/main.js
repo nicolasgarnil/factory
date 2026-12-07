@@ -1,7 +1,7 @@
 // A summarized view of a factory run, read from its coordination file (props.file).
 
 import { View, div } from "gpui-kit";
-import { v_flex, h_flex, TextView } from "gpui-base";
+import { v_flex, h_flex, TextView, h_resizable, v_resizable, resizable_panel } from "gpui-base";
 import { agents, terminals, theme, run, props, home, readTextFile, watchFolder, window, checking } from "herdr";
 import { parseCoordination, roleKey } from "./parse.js";
 
@@ -10,12 +10,33 @@ const LOG_LINES = 50;
 const CARD_MIN_WIDTH = 260;
 const CARD_GAP = 12;
 const GROUP_PADDING = 12;
-const STATUS_LINES = 4;
-const BUG_CHARS = 110;
+const STATUS_CHARS = 90;
 const LOG_COLLAPSED_LINES = 2;
 const CHAR_WIDTH = 7.4;
 
+const PLAN_FILTERS = [["left", "Open"], ["done", "Done"], ["all", "All"]];
 const STATUS_LABEL = { working: "working", blocked: "needs you", done: "done", idle: "idle", gone: "gone", pending: "pending" };
+
+// The status line's gist: parentheticals dropped, whole sentences up to a short line.
+function gist(text) {
+  const plainText = text.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  const sentences = plainText.split(/(?<=[.;])\s+/);
+  let out = "";
+  for (const sentence of sentences) {
+    if (out && (out + " " + sentence).length > STATUS_CHARS) break;
+    out = out ? `${out} ${sentence}` : sentence;
+    if (out.length >= 30) break;
+  }
+  return clip(out, STATUS_CHARS);
+}
+
+// "<state>: <what>. Next: <next>." from the template; older free-form lines fall back to their gist.
+function statusParts(text) {
+  const m = /^(working|done|ready for testing|needs [^:]{1,30}):\s*(.*)$/i.exec(text.trim());
+  if (!m) return { state: null, what: gist(text), next: null };
+  const [what, next] = m[2].split(/\s*\bNext:\s*/i);
+  return { state: m[1].toLowerCase(), what: clip(what.trim(), 140), next: next ? clip(next.trim(), 90) : null };
+}
 
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 const withAlpha = (color, alpha) => (/^#[0-9a-f]{6}$/i.test(color) ? color + alpha : color);
@@ -46,6 +67,8 @@ export default class FactoryBoard extends View {
     this.closed = false;
     this.width = 1000;
     this.expanded = new Set();
+    this.planFilter = "left";
+    this.logFilter = "all";
     if (!this.file) return;
     this.load(cx);
     if (checking()) return;
@@ -109,21 +132,29 @@ export default class FactoryBoard extends View {
     const colors = roleColors(t, board.agents);
     const cards = board.agents.map((a) => ({ ...a, status: liveStatus(a.address, agentList, terminalList) }));
     const wide = this.width >= 760;
+    const inner = this.width - 32;
+    const pane = (el) => v_flex().size_full().min_h(0).min_w(0).p(12).child(el.flex_1().min_h(0));
+    const plan = this.planPanel(t, board, colors);
+    const log = this.logPanel(t, board, colors);
+    const work = wide
+      ? h_resizable("factory-board-work-3").size_full().on_resize((sizes, cx) => { this.logWidth = sizes[1]; cx.notify(); })
+        .child(resizable_panel().size(Math.floor(inner * 0.55)).size_range(240).child(pane(plan)))
+        .child(resizable_panel().size(inner - Math.floor(inner * 0.55)).size_range(240).child(pane(log)))
+      : v_resizable("factory-board-stack-2").size_full()
+        .child(resizable_panel().size_range(100).child(pane(plan)))
+        .child(resizable_panel().size_range(120).child(pane(log)));
 
     return root
       .child(this.header(t, board, cards))
-      .child(v_flex().flex_1().min_h(0).p(16).gap(16)
-        .child(div().id("agents").flex_none().max_h("55%").overflow_y_scrollbar()
-          .child(this.agentSection(t, board, cards, colors)))
-        .child((wide ? h_flex().items_stretch() : v_flex()).flex_1().min_h(0).gap(16)
-          .child(this.planPanel(t, board, colors).flex_1().min_w(0).min_h(0))
-          .child(v_flex().gap(16).min_h(0).when(wide, (el) => el.w("40%").flex_none()).when(!wide, (el) => el.flex_1())
-            .child(this.bugsPanel(t, board, colors).flex_none().max_h(220))
-            .child(this.logPanel(t, board, colors, wide).flex_1().min_h(0)))));
+      .child(v_flex().flex_1().min_h(0).p(8).child(v_resizable("factory-board-body").flex_1().min_h(0)
+        .rounded(8).border(1).border_color(t.border).overflow_hidden()
+        .child(resizable_panel().size(400).size_range(100)
+          .child(pane(div().id("agents").overflow_y_scrollbar().child(this.agentSection(t, board, cards, colors)))))
+        .child(resizable_panel().size_range(200).child(work))));
   }
 
   agentSection(t, board, cards, colors) {
-    const inner = Math.max(CARD_MIN_WIDTH, this.width - 32);
+    const inner = Math.max(CARD_MIN_WIDTH, this.width - 42);
     const crew = cards.filter((c) => c.kind === "crew");
     const groups = [["Implementation", "implementer"], ["Testing", "tester"]]
       .map(([title, kind]) => [title, cards.filter((c) => c.kind === kind)])
@@ -182,7 +213,7 @@ export default class FactoryBoard extends View {
   cardGrid(t, board, cards, colors, inner, prefix) {
     const columns = Math.max(1, Math.floor((inner + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP)));
     const cardWidth = Math.floor((inner - CARD_GAP * (columns - 1)) / columns);
-    return h_flex().flex_wrap().gap(CARD_GAP).items_start()
+    return h_flex().flex_wrap().gap(CARD_GAP).items_stretch()
       .children(cards.map((c, i) => this.card(t, board, c, colors.get(c.key), cardWidth, `${prefix}-${i}`)));
   }
 
@@ -193,7 +224,7 @@ export default class FactoryBoard extends View {
     const reachable = isAddress(c.address) && c.status !== "gone";
     const dot = div().size(8).rounded(4).bg(dotColor).flex_none()
       .when(c.status === "working" || blocked, (el) => el.loop("opacity", { from: 0.35, to: 1, period: 1200 }));
-    return v_flex().id(`card-${id}`).w(width).h(136).p(12).gap(6).rounded(8).overflow_hidden()
+    return v_flex().id(`card-${id}`).w(width).min_h(110).p(12).gap(6).rounded(8).overflow_hidden()
       .bg(blocked ? withAlpha(t.blocked, "1f") : t.background)
       .border(blocked ? 2 : 1).border_color(blocked ? t.blocked : t.border)
       .when(reachable, (el) => el.hover((s) => s.border_color(blocked ? t.blocked : t.input))
@@ -207,15 +238,25 @@ export default class FactoryBoard extends View {
           .child(dot)
           .child(div().text_size(11).text_color(blocked ? t.blocked : t.muted).when(blocked, (el) => el.font_semibold())
             .child(STATUS_LABEL[c.status] ?? c.status))))
-      .child(div().text_size(12).line_height(1.35).text_color(line?.text ? t.muted : t.dim).overflow_hidden().flex_1()
-        .child(line?.text ? clip(line.text, Math.floor((width - 24) / 7.4) * STATUS_LINES - 8) : "No status line yet."));
+      .child(this.statusText(t, line?.text));
+  }
+
+  statusText(t, text) {
+    if (!text) return div().text_size(12.5).text_color(t.dim).child("No status line yet.");
+    const { state, what, next } = statusParts(text);
+    const needs = state?.startsWith("needs");
+    return v_flex().gap(3).flex_1().overflow_hidden()
+      .child(div().text_size(12.5).line_height(1.35)
+        .when(Boolean(state), (el) => el.child(div().text_color(needs ? t.blocked : t.muted).font_semibold().child(`${state}: `)))
+        .child(what))
+      .when(Boolean(next), (el) => el.child(div().text_size(12).line_height(1.35).text_color(t.muted).child(`Next: ${next}`)));
   }
 
   panel(t, title, count, body) {
     return v_flex().gap(8).min_h(0)
       .child(h_flex().gap(6).items_center()
         .child(div().text_size(12).font_semibold().text_color(t.muted).child(title.toUpperCase()))
-        .when(count !== null, (el) => el.child(div().text_size(12).text_color(t.dim).child(String(count)))))
+        .when(count !== null, (el) => el.child(typeof count === "object" ? count : div().text_size(12).text_color(t.dim).child(String(count)))))
       .child(body.flex_1().min_h(0));
   }
 
@@ -224,48 +265,60 @@ export default class FactoryBoard extends View {
       .bg(withAlpha(color ?? t.muted, "26")).text_color(color ?? t.muted).child(who || "?");
   }
 
-  bugsPanel(t, board, colors) {
-    const open = board.bugs.filter((b) => b.state === "open");
-    const body = open.length === 0
-      ? div().text_color(t.dim).text_size(12).child("No open bugs.")
-      : div().id("bugs").overflow_y_scrollbar().child(v_flex().gap(6).children(open.map((b, i) => v_flex().id(`bug-${i}`).p(10).gap(4).rounded(6)
-        .bg(t.background).border(1).border_color(t.border)
-        .child(h_flex().gap(6).items_center().flex_wrap()
-          .child(this.tag(t, b.from, colors.get(roleKey(b.from.split(/[ ,]/)[0]))))
-          .child(div().text_size(11).text_color(t.dim).child("→"))
-          .child(div().text_size(11).text_color(t.muted).child(b.to)))
-        .child(div().text_size(12).line_height(1.35).child(clip(b.text, BUG_CHARS))))));
-    return this.panel(t, "Open bugs", open.length, body);
-  }
-
   planPanel(t, board, colors) {
-    const plan = board.plan;
-    const left = plan.filter((p) => !p.done);
-    const done = plan.filter((p) => p.done);
+    const bugs = board.bugs.map((b) => ({ done: b.state !== "open", owner: b.to, from: b.from, text: b.text, bug: true }));
+    const items = [...board.plan, ...bugs];
+    const left = [...bugs.filter((p) => !p.done), ...board.plan.filter((p) => !p.done)];
+    const done = [...board.plan.filter((p) => p.done), ...bugs.filter((p) => p.done)];
+    const openBugs = bugs.filter((p) => !p.done).length;
+    const mark = (p) => p.done ? ["✓", t.ansi2] : p.bug ? ["!", t.blocked] : ["○", t.ansi3];
     const row = (p, i) => h_flex().id(`plan-${p.done ? "done" : "left"}-${i}`).items_start().gap(10).px(10).py(7)
       .when(i > 0 || p.done, (el) => el.border_t(1).border_color(t.border))
-      .child(div().w(14).flex_none().text_size(12).text_color(p.done ? t.done : t.dim).child(p.done ? "✓" : "○"))
+      .child(div().w(16).flex_none().text_size(14).font_semibold().text_color(mark(p)[1]).child(mark(p)[0]))
       .child(div().w(96).flex_none().child(this.tag(t, p.owner, colors.get(roleKey(p.owner)))))
-      .child(div().flex_1().min_w(0).text_size(12.5).line_height(1.35).text_color(p.done ? t.dim : t.foreground).child(p.text));
-    const share = plan.length > 0 ? done.length / plan.length : 0;
-    const body = plan.length === 0
+      .child(div().flex_1().min_w(0).text_size(12.5).line_height(1.35).text_color(p.done ? t.dim : t.foreground)
+        .child(p.bug ? `Bug from ${p.from || "?"}: ${p.text}` : p.text));
+    const shown = { left, done, all: [...left, ...done] }[this.planFilter];
+    const body = items.length === 0
       ? div().text_color(t.dim).text_size(12).child("No Plan section yet.")
-      : v_flex().gap(8)
-        .child(div().h(6).rounded(3).bg(t.border).overflow_hidden().flex_none()
-          .child(div().h_full().w(`${Math.round(share * 100)}%`).rounded(3).bg(t.done)))
-        .child(v_flex().id("plan").flex_1().min_h(0).overflow_y_scrollbar().rounded(6).border(1).border_color(t.border).bg(t.background)
-          .children([...left.map(row), ...done.map(row)]));
-    return this.panel(t, "Plan", `${done.length}/${plan.length} done, ${left.length} left`, body);
+      : v_flex().gap(10)
+        .child(h_flex().gap(4).flex_none().children(PLAN_FILTERS.map(([key, label]) => this.filterChip(t, `plan-filter-${key}`, this.planFilter === key,
+          `${label} ${{ left: left.length, done: done.length, all: items.length }[key]}`, () => { this.planFilter = key; }))))
+        .child(shown.length === 0
+          ? div().text_color(t.dim).text_size(12).child(this.planFilter === "left" ? "Nothing left to do." : "Nothing done yet.")
+          : v_flex().id("plan").flex_1().min_h(0).overflow_y_scrollbar().children(shown.map(row)));
+    const bugNote = openBugs > 0 ? ` (${openBugs} ${openBugs === 1 ? "bug" : "bugs"})` : "";
+    const count = left.length === 0 && items.length > 0
+      ? h_flex().gap(6).items_center()
+        .child(div().text_size(12).text_color(t.dim).child(`${done.length}/${items.length} done`))
+        .child(div().text_size(14).font_semibold().text_color(t.ansi2).child("✓"))
+      : `${done.length}/${items.length} done, ${left.length} left${bugNote}`;
+    return this.panel(t, "Plan", count, body);
   }
 
-  logPanel(t, board, colors, wide) {
-    const entries = board.log.slice(-LOG_LINES).reverse();
-    const logWidth = (this.width - 48) * (wide ? 0.4 : 1);
+  filterChip(t, id, active, label, onPick) {
+    return div().id(id).px(8).py(2).rounded(10).text_size(12)
+      .bg(active ? withAlpha(t.accent, "26") : t.surface).border(1).border_color(active ? t.accent : t.border)
+      .text_color(active ? t.accent : t.muted).hover((s) => s.border_color(t.input))
+      .on_click((_e, cx) => { onPick(); cx.notify(); })
+      .child(label);
+  }
+
+  logPanel(t, board, colors) {
+    const authors = [...new Set(board.log.map((e) => roleKey(e.who)).filter(Boolean))];
+    if (this.logFilter !== "all" && !authors.includes(this.logFilter)) this.logFilter = "all";
+    const matching = board.log.filter((e) => this.logFilter === "all" || roleKey(e.who) === this.logFilter);
+    const entries = matching.slice(-LOG_LINES).reverse();
+    const logWidth = (this.logWidth ?? (this.width - 32) * (this.width >= 760 ? 0.4 : 1)) - 26;
     const collapsedChars = Math.max(60, Math.floor((logWidth - 190) / CHAR_WIDTH) * LOG_COLLAPSED_LINES - 4);
     const toggle = (index) => { if (this.expanded.has(index)) this.expanded.delete(index); else this.expanded.add(index); };
-    const body = entries.length === 0
+    const filters = h_flex().gap(4).flex_wrap().flex_none().children(["all", ...authors].map((key) =>
+      this.filterChip(t, `log-filter-${key}`, this.logFilter === key,
+        key === "all" ? `All ${board.log.length}` : `${key} ${board.log.filter((e) => roleKey(e.who) === key).length}`,
+        () => { this.logFilter = key; })));
+    const list = entries.length === 0
       ? div().text_color(t.dim).text_size(12).child("No log entries yet.")
-      : v_flex().id("log").overflow_y_scrollbar().rounded(6).border(1).border_color(t.border).bg(t.background)
+      : v_flex().id("log").flex_1().min_h(0).overflow_y_scrollbar()
         .children(entries.map((e, i) => h_flex().id(`entry-${e.index}`).items_start().gap(10).px(10).py(8)
           .when(i > 0, (el) => el.border_t(1).border_color(t.border))
           .when(e.text.length > collapsedChars, (el) => el.hover((s) => s.bg(t.surface))
@@ -275,6 +328,7 @@ export default class FactoryBoard extends View {
           .child(div().flex_1().min_w(0).text_size(12.5)
             .child(TextView.markdown(`log-${e.index}-${this.expanded.has(e.index) ? "full" : "short"}`,
               this.expanded.has(e.index) ? e.text : clip(e.text, collapsedChars)).raw_html(false)))));
-    return this.panel(t, "Log", `latest ${entries.length} of ${board.log.length}, newest first, click an entry to expand`, body);
+    const body = v_flex().gap(10).child(filters).child(list);
+    return this.panel(t, "Log", `latest ${entries.length} of ${matching.length}, newest first, click an entry to expand`, body);
   }
 }

@@ -48,7 +48,7 @@ If an address still says pending, read this file again in a minute.
 8. Testers never edit application source, never switch branches, never stub missing data.
 9. When done or stuck, report to the coordinator: `<send> <coordinator> "<result or blocker>"`.
 10. An instruction the user gives you directly goes in the Log, so the coordinator sees it.
-11. Keep your status line current enough to resume from it after a sudden stop (a usage limit stops everyone mid task).
+11. Keep your status line current, and your latest Log entry detailed enough to resume from after a sudden stop (a usage limit stops everyone mid task).
 
 ## Decided design
 
@@ -98,7 +98,10 @@ Format: `- [ ] <owner>: <item>`, one item per release note line or behaviour to 
 
 ## Status board
 
-One line per agent, kept current by that agent.
+One line per agent, kept current by that agent, written for the user, who reads it on the board without context: `- <role>: <state>: <what it did or is doing>. Next: <what comes next, or what it waits on>.`
+State is `working`, `done`, `ready for testing` or `needs <who>`.
+Say it in product terms, in plain words: no ids, commits, ports, case numbers or internal jargon. Those go in the Log.
+For example: `- smoke-eur: done: a euro account bought credits and was charged in euros, all checks pass. Next: waiting for the next round.`
 
 - coordinator:
 - <implementer A>:
