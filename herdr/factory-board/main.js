@@ -15,7 +15,6 @@ const LOG_COLLAPSED_LINES = 2;
 const CHAR_WIDTH = 7.4;
 
 const PLAN_FILTERS = [["left", "Open"], ["done", "Done"], ["all", "All"]];
-const STATUS_LABEL = { working: "working", blocked: "needs you", done: "done", idle: "idle", gone: "gone", pending: "pending" };
 
 // The status line's gist: parentheticals dropped, whole sentences up to a short line.
 function gist(text) {
@@ -61,6 +60,7 @@ function roleColors(t, list) {
 export default class FactoryBoard extends View {
   init(_props, cx) {
     this.file = expandHome(props()?.file ?? "");
+    this.logFile = this.file ? `${folderOf(this.file)}/LOG.md` : "";
     this.text = null;
     this.board = null;
     this.error = null;
@@ -89,9 +89,11 @@ export default class FactoryBoard extends View {
       try {
         const text = await readTextFile(this.file);
         if (text === null) throw new Error(`No file at ${this.file}`);
-        if (text === this.text && !this.error) return;
+        const log = await readTextFile(this.logFile).catch(() => null);
+        if (text === this.text && log === this.log && !this.error) return;
         this.text = text;
-        this.board = parseCoordination(text);
+        this.log = log;
+        this.board = parseCoordination(text, log);
         this.error = null;
       } catch (e) {
         this.error = String(e?.message ?? e);
@@ -112,7 +114,7 @@ export default class FactoryBoard extends View {
           return; // the poll timer keeps the board current
         }
         if (this.closed) return;
-        if (!paths.some((p) => p === this.file || p === dir)) continue;
+        if (!paths.some((p) => p === this.file || p === this.logFile || p === dir)) continue;
         if (!window() || window().visible) this.load(cx);
       }
     });
@@ -146,8 +148,7 @@ export default class FactoryBoard extends View {
 
     return root
       .child(this.header(t, board, cards))
-      .child(v_flex().flex_1().min_h(0).p(8).child(v_resizable("factory-board-body").flex_1().min_h(0)
-        .rounded(8).border(1).border_color(t.border).overflow_hidden()
+      .child(v_flex().flex_1().min_h(0).child(v_resizable("factory-board-body").flex_1().min_h(0)
         .child(resizable_panel().size(400).size_range(100)
           .child(pane(div().id("agents").overflow_y_scrollbar().child(this.agentSection(t, board, cards, colors)))))
         .child(resizable_panel().size_range(200).child(work))));
@@ -211,7 +212,7 @@ export default class FactoryBoard extends View {
   }
 
   cardGrid(t, board, cards, colors, inner, prefix) {
-    const columns = Math.max(1, Math.floor((inner + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP)));
+    const columns = Math.max(1, Math.min(cards.length, Math.floor((inner + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP))));
     const cardWidth = Math.floor((inner - CARD_GAP * (columns - 1)) / columns);
     return h_flex().flex_wrap().gap(CARD_GAP).items_stretch()
       .children(cards.map((c, i) => this.card(t, board, c, colors.get(c.key), cardWidth, `${prefix}-${i}`)));
@@ -220,24 +221,20 @@ export default class FactoryBoard extends View {
   card(t, board, c, roleColor, width, id) {
     const line = board.status.find((s) => s.key === c.key) ?? board.status.find((s) => s.address && s.address === c.address);
     const blocked = c.status === "blocked";
-    const dotColor = { working: t.working, blocked: t.blocked, done: t.done, idle: t.idle }[c.status] ?? t.unknown;
     const reachable = isAddress(c.address) && c.status !== "gone";
-    const dot = div().size(8).rounded(4).bg(dotColor).flex_none()
-      .when(c.status === "working" || blocked, (el) => el.loop("opacity", { from: 0.35, to: 1, period: 1200 }));
+    const glyph = div().w(14).flex_none().font_semibold();
+    const statusIcon = c.status === "working"
+      ? glyph.text_color(t.working).frames(["◐", "◓", "◑", "◒"], 120)
+      : glyph.text_color(c.status === "done" ? t.ansi2 : t[c.status] ?? t.dim).child({ blocked: "×", done: "✓", idle: "○" }[c.status] ?? "·");
     return v_flex().id(`card-${id}`).w(width).min_h(110).p(12).gap(6).rounded(8).overflow_hidden()
       .bg(blocked ? withAlpha(t.blocked, "1f") : t.background)
       .border(blocked ? 2 : 1).border_color(blocked ? t.blocked : t.border)
       .when(reachable, (el) => el.hover((s) => s.border_color(blocked ? t.blocked : t.input))
         .on_click(() => run("agent.focus", { terminal: c.address })))
       .child(h_flex().gap(8).items_center()
-        .child(div().w(3).h(14).rounded(2).bg(roleColor).flex_none())
-        .child(div().font_semibold().truncate().child(c.key || c.role))
-        .child(div().text_size(11).text_color(t.dim).flex_none().child(c.address))
-        .child(div().flex_1())
-        .child(h_flex().gap(5).items_center().flex_none()
-          .child(dot)
-          .child(div().text_size(11).text_color(blocked ? t.blocked : t.muted).when(blocked, (el) => el.font_semibold())
-            .child(STATUS_LABEL[c.status] ?? c.status))))
+        .child(statusIcon)
+        .child(div().font_semibold().truncate().text_color(roleColor ?? t.foreground).child(c.key || c.role))
+        .child(div().text_size(11).text_color(t.dim).flex_none().child(c.address)))
       .child(this.statusText(t, line?.text));
   }
 

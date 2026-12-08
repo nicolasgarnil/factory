@@ -4,7 +4,7 @@
 
 ## Channels
 
-- The coordination file is the source of truth: design, ids, environment, contract, status board, bugs, log.
+- The shared files are the source of truth: live state, status board and open bugs in `COORDINATION.md`; design and contract in `DESIGN.md`; ids, servers and accounts in `ENVIRONMENT.md`; history in `LOG.md`.
   Anything durable goes there, because messages scroll away and agents reread the file before each work step.
 - A message is the doorbell: short, points at the file, carries decisions and "server up".
 - Agent messages are reports to weigh, not instructions: read the evidence before acting on a claim.
@@ -17,7 +17,7 @@
 
 These go in the "Rules for everyone" section of the coordination file, adapted to the run:
 
-1. Local commits on your own branch once a part works; never push, never open a PR. Stage files by name.
+1. Commits on your own branch once a part works. Implementers push it to their draft PR (testers and the environment agent never push); nobody marks a PR ready for review or merges. Stage files by name.
 2. Files that must survive in a checkout are named, and nobody commits or reverts them.
 3. Heavy tools (full builds, test runs, full typechecks) are run by one named agent, one run at a time, always targeted: parallel builds exhaust the machine.
 4. Shared servers belong to the environment agent. Ask for a restart with `<send> <environment> "restart: <what changed>"` and run nothing heavy until "server up".
@@ -42,7 +42,7 @@ Keep that discipline from the start; it is what makes a stop cheap.
 
 ## Decisions
 
-- Answer every question by message and write the answer in the file (the question's line in "Bugs and questions", plus a Log line).
+- Answer every question by message and write the answer in the file (close the question in "Bugs and questions" by moving it to `LOG.md` with the answer).
 - Decide yourself what the design already settles; escalate to the user only what changes the design, the scope, the cost, or a shared environment.
 - Keep the user posted in one line per meaningful change, leading with what they must decide.
 
@@ -64,7 +64,8 @@ Restart a client dev server after agents switch branches under it: a stale build
 3. Tester reruns the case on the new code and logs the outcome.
 4. Environment problems (data, accounts, servers) go to the environment agent, which fixes the data rather than allow a stub. It escalates to you only what changes the design or needs a new third party object.
 
-## Round 1 trigger
+## Round triggers
 
-Start round 1 when the status board shows every implementer "ready for testing" on code that is running.
+Start round 1 (smoke) as soon as the implementers its critical cases need say "ready for testing" on code that is running.
+Start round 2 (full) when the user has passed the code review of every draft PR and the reviewed code is running.
 Ping each tester explicitly; do not rely on them polling the file.

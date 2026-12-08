@@ -11,7 +11,7 @@ A Herdr mod that shows a factory run at a glance, in its own tab, so you do not 
 - Open bugs: who filed it, for whom, and the start of the text.
 - The latest 15 Log entries, newest first, with inline code rendered and long entries wrapped.
 
-The board rereads the file when its folder changes, and every 10 seconds while the window is visible.
+The board rereads the files when their folder changes, and every 10 seconds while the window is visible.
 Agent statuses update live.
 
 ## File format
@@ -23,7 +23,8 @@ Every section is optional, and lines the board does not understand are skipped.
 - `## Agents`: a table with a Role column and an Address (or Terminal) column holding the terminal address, for example `t7y`.
 - `## Status board`: bullets `- <role> (`tNN`): <text>`; indented lines continue the bullet.
 - `## Bugs and questions`: bullets `- [open|fixed|answered] <from> -> <to>: <what>`; only open ones are listed.
-- `## Log`: bullets `- HH:MM <who>: <what>`, appended in order; indented lines continue the entry.
+- Log: bullets `- HH:MM <who>: <what>`, appended in order; indented lines continue the entry.
+  Read from `LOG.md` in the same folder when it exists, else from the file's `## Log` section.
 - `## Rounds`: bullets `- <round name>: <passed>/<total> <state>`, state one of planned, running, passed, failed.
   The running round is shown, else the last one.
 - `## Changes since the last passed round`: one bullet per pending change.

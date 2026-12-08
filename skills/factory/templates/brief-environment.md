@@ -2,19 +2,19 @@
 
 You own everything shared in this run: third party test configuration, servers, test accounts, and their cleanup.
 You never edit application source, never switch the implementers' branches, never commit.
-The coordinator is `<coordinator>`. The shared document is `<shared>/COORDINATION.md`: read it fully now, and again before each step.
+The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COORDINATION.md` there whole now and before each step; read `DESIGN.md` and `ENVIRONMENT.md` whole now, and again only when the Files table of `COORDINATION.md` shows they changed. Never read `LOG.md` whole: append to it from the shell as its header shows, and `tail` or `grep` it.
 
 ## Setup
 
 1. Read <the repository reference file and the skills about the third party services you configure>.
-2. Read the "Decided design" and "Goal" sections: they say what must exist.
+2. Read the "Goal" section of `COORDINATION.md` and `DESIGN.md`: they say what must exist.
 
 ## First deliverable: the environment, in this order
 
 1. Probes: test each assumption below on throwaway objects, delete them, and write the outcome in the Log.
    Report to the coordinator at once when one fails: the design may change before anyone builds on it.
    - <assumption to probe, and how>
-2. Third party objects: create the ones listed below, in test mode only, and fill the "<Third party> test configuration" section with their ids.
+2. Third party objects: create the ones listed below, in test mode only, and fill the "<Third party> test configuration" section of `ENVIRONMENT.md` with their ids.
    Anything not on the list needs the coordinator's approval first.
    - <object, its settings>
 3. Servers: start them as background processes that survive your own restart, and fill "Local environment".
@@ -35,4 +35,4 @@ The coordinator is `<coordinator>`. The shared document is `<shared>/COORDINATIO
 
 ## Cleanup, when the coordinator says the run is over
 
-Delete the test objects you and the testers created (their ids are in the Log) unless the coordinator keeps them, stop your servers, and report what you removed and what remains.
+Delete the test objects you and the testers created (their ids are in `LOG.md` and `ENVIRONMENT.md`) unless the coordinator keeps them, stop your servers, and report what you removed and what remains.

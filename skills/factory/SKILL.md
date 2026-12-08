@@ -14,7 +14,7 @@ Read the whole of this file before acting; open each other file only when its st
 | --- | --- | --- |
 | the repositories' own environment docs or skills | make targets, ports, ready test accounts, third party test setup | in step 1; if a repository has none, have the environment agent write one during the run |
 | `references/runners/<runner>.md` | the runner operations for one tool (`herdr.md` exists), layout, container and remote targets | in step 2 (who works where, targets), again in step 6 |
-| `templates/COORDINATION.md` | the shared file | in step 5, to copy and fill |
+| `templates/COORDINATION.md`, `DESIGN.md`, `ENVIRONMENT.md`, `LOG.md` | the shared files: live state, specification, environment, history | in step 5, to copy and fill |
 | `templates/brief-environment.md`, `brief-implementer.md`, `brief-tester.md` | one brief per role | in step 5, to copy and fill |
 | `references/coordination-loop.md` | messages, rules for every agent, waiting, restarts, bug loop | in step 5 (its rules go in the shared file), then throughout steps 9 and 10 |
 
@@ -55,10 +55,11 @@ Everything after derives from them: a design that cannot deliver a line is reope
 Ask only what you cannot find out yourself, as one numbered list, each item with a default, so a single "go" settles it:
 
 1. Shared folder path (default `~/workspace/<change-slug>/`, outside every repository).
-2. Workspace name in the runner (default: a friendly human name, never a ticket id).
+2. Name of the run's own new workspace in the runner (default: a friendly human name, never a ticket id); never reuse the workspace you sit in.
 3. Roles and models (default: implementers on Opus, testers on Sonnet, see section 3).
 4. Standing go-aheads for this run, since the user's standing rules (their CLAUDE.md and memory) may require explicit ones. Default set:
-   targeted test runs by the implementer that owns the build tool, local commits on the agents' own branches, no push and no PR.
+   targeted test runs by the implementer that owns the build tool, commits on the agents' own branches, and each implementer pushing its branch and opening a draft PR as soon as its first complete cut passes its targeted tests, then pushing its review fixes there.
+   Agents never mark a PR ready for review and never merge: those stay the user's.
 5. Write access to shared test environments (payment test mode, billing sandbox), and that only the environment agent creates catalog or config objects there, from the list you approve.
 6. Test values (prices, amounts, currencies, accounts) the design leaves open.
 7. Branch bases and whether agents work in the main checkout or in worktrees.
@@ -68,7 +69,7 @@ Go-aheads are per run: a yes on one change does not carry to the next.
 
 ## 2. Pre-flight, read only
 
-Write findings straight into the coordination file.
+Write findings straight into the shared files: design findings in `DESIGN.md`, environment findings in `ENVIRONMENT.md`.
 
 - Each checkout: branch, uncommitted files that must survive, and whether another session works there (ask the runner).
 - Local infrastructure up, what listens on the app ports, which backend the client targets.
@@ -92,7 +93,7 @@ Not built yet for any repository: the repository's environment docs hold the pro
 
 | Role | Model | Owns |
 | --- | --- | --- |
-| Coordinator (this session) | strongest available | design decisions, what to configure and probe, the go to start each round, the coordination file's design and goal sections |
+| Coordinator (this session) | strongest available | design decisions, what to configure and probe, the go to start each round, the goal, release notes and `DESIGN.md` |
 | Environment agent | `--model sonnet` | external config objects, probes, shared servers and restarts, ready test accounts, cleanup |
 | Implementer, one per repository or area | `--model opus` | its branch, its code, the API contract if it is the provider |
 | Tester, one per persona or variant (currency, plan, platform) | `--model sonnet` (`haiku` for purely mechanical runs) | its scripts and evidence under `<shared>/<role>/` |
@@ -103,7 +104,7 @@ Testers mostly drive tools and wait, so a strong model only makes them slower.
 ## 4. External configuration and environment, owned by the environment agent
 
 One agent owns everything shared, so implementers and testers never fight over servers or data, and you stay free to decide.
-You write what it must do in its brief (`templates/brief-environment.md`); it does it and records the result in the coordination file.
+You write what it must do in its brief (`templates/brief-environment.md`); it does it and records the result in `ENVIRONMENT.md`.
 
 - Third party objects (products, prices, coupons, webhooks), in test mode only, from the list in "Decided design"; ids recorded in the file.
   Other agents ask it; they never create them. A new object outside the list needs your approval.
@@ -120,12 +121,15 @@ Launch testers once it reports the environment and accounts ready.
 
 ## 5. Shared folder and briefs
 
-Copy `templates/COORDINATION.md` to `<shared>/COORDINATION.md` and fill every section you own.
+Copy the four shared files from `templates/` to `<shared>/` and fill every section you own.
+They are split so each step costs little to read: `COORDINATION.md` is the live state every agent reads before each step, so keep it short; `DESIGN.md` and `ENVIRONMENT.md` are read once and again only when the Files table says they changed; `LOG.md` grows all run and is never read whole, only appended from the shell and read with `tail` or `grep`.
+Anything long that is not live state (a design addition, a sweep of the code, a case list) goes in `DESIGN.md` or its own file in the shared folder, never in `COORDINATION.md`.
 Write one brief per role from the templates (`brief-<role>.md`), one subfolder per tester.
 Rules that make this work:
 
 - Each agent edits only its own sections, with small targeted edits, never a whole-file rewrite.
-- "Bugs and questions" and "Log" are append only, except one edit: the owner of a bug changes its tag in place (`[open]` to `[fixed]` or `[answered]`) when it closes it, so the open count stays true.
+- "Bugs and questions" holds open bugs only: the owner closes one by deleting it and appending it to `LOG.md` with its outcome.
+- After editing `DESIGN.md` or `ENVIRONMENT.md`, the editor updates its line in the Files table and tells the agents it affects.
 - The Plan lists what is done and what is left: one item per owner for each release note line or behaviour to build, prove or set up, ticked by its owner in place.
   A change added during the run gets its items there too.
   An open bug is pending work like any unticked item: the run is not done while one is open, and the board lists open bugs with the Plan.
@@ -143,24 +147,35 @@ Record every agent's address in the agents table right after launch, then read e
 
 ## 7. Contract first
 
-When implementers depend on each other, the provider's first deliverable is the interface (API contract, schema, event shape) in the coordination file, marked FINAL, before implementing.
+When implementers depend on each other, the provider's first deliverable is the interface (API contract, schema, event shape) in `DESIGN.md`, marked FINAL, before implementing.
 Put your own proposal there before launch so the consumer can prepare against it.
 The consumer builds against FINAL at once and regenerates types from the running provider once the environment agent restarts it.
 
 ## 8. Validation
 
+The user reviews the code before the full validation: AI written code needs their feedback early, and every change after a round costs another round.
+So the PR goes up once the code works on its main path, and the edge cases are tested on the reviewed code.
+
 1. Round 0, baseline: at launch, testers run the smallest case on the unchanged code.
    It proves the harness, login, data and grant path before the change exists, and surfaces environment problems while implementers are still busy.
-2. Round 1, the change: keep the "Rounds" section of the coordination file current for every round (cases passed out of total, state); a fixed list of cases in the tester brief, each recorded as what the UI showed, the external record, and the resulting state.
-3. Bug loop: a failure goes in "Bugs and questions" with steps, expected, seen, evidence, then a ping to the owner.
-   The owner fixes, asks the environment agent for a restart, marks it fixed; the tester reruns and logs the outcome.
-4. No reviews: agents never run review agents, review skills or review checklists on their own; reviewing is the user's, when they choose.
+   Then they script every case against the design and the contract, so each round runs fast once it opens.
+2. Round 1, smoke: the few critical cases, marked in the tester brief: the main path of each headline release note line, per variant, usually one to three cases per tester.
+   It starts as soon as the code those cases need is running, and stops at the first failure for a fix.
+3. Code review: an implementer whose affected tests are green and whose smoke cases pass pushes its branch, opens a draft PR, sets its status line to `needs <user>: code review`, and tells you.
+   Do not wait for the other implementers or for anything else: tell the user at once, with the PR link, in one line.
+   The user's feedback (PR comments or messages) goes to the implementer as it comes; it fixes, reruns its affected tests, pushes to the same PR, and answers each comment.
+   Keep a `Code review` line in "Rounds" (`<passed PRs>/<PRs> running`) and mark it passed only when the user says the code is good to test.
+4. Round 2, full: every case, critical ones included, on the reviewed code; it starts only once the code review has passed. Keep the "Rounds" section of the coordination file current for every round (cases passed out of total, state); a fixed list of cases in the tester brief, each recorded as what the UI showed, the external record, and the resulting state.
+5. Bug loop: a failure goes in "Bugs and questions" with steps, expected, seen, evidence, then a ping to the owner.
+   The owner fixes, pushes to its PR, asks the environment agent for a restart, marks it fixed; the tester reruns and logs the outcome.
+6. No review agents: agents never run review agents, review skills or review checklists on their own; reviewing is the user's, on the draft PRs.
    Agents' checks are the implementation's targeted tests (the unit and integration tests the change affects) and the testers' rounds, nothing more.
-5. Regression round: any code change after a passed round gets a short round sized to the change (the cases that touch the changed path, plus a check for what the change added).
-6. Coverage round: before declaring done, check every release note line and the design's list of behaviours against the cases actually run, and open a round for anything no tester touched.
-   A joint task (a tester needing a trigger only the implementer knows) is arranged between those two agents directly, steps written in the coordination file; you do not relay.
-7. Spot check: verify a sample of the testers' claims yourself against the external system (for example read two of the invoices they cite) before reporting success.
-8. Definition of done: implementers' targeted tests green, every case passes on the final code, every behaviour covered or named as untestable, work committed locally.
+   A later review from the user, after a round passed, is a code change like any other: it gets a regression round.
+7. Regression round: any code change after a passed round gets a short round sized to the change (the cases that touch the changed path, plus a check for what the change added).
+8. Coverage round: before declaring done, check every release note line and the design's list of behaviours against the cases actually run, and open a round for anything no tester touched.
+   A joint task (a tester needing a trigger only the implementer knows) is arranged between those two agents directly, steps written in `DESIGN.md`; you do not relay.
+9. Spot check: verify a sample of the testers' claims yourself against the external system (for example read two of the invoices they cite) before reporting success.
+10. Definition of done: implementers' targeted tests green, every case passes on the final code, every behaviour covered or named as untestable, every commit pushed to its draft PR.
 
 Expect about two hours of wall clock for a two-repository change with two testers: baseline, one or two fix loops, a regression round and a coverage round.
 
@@ -176,7 +191,7 @@ Keep the agents and the environment up until the user says the iteration is done
 Changes are specified during the iteration and implemented only at its end: the spec stays the source of truth, and code changes mid iteration would restart the servers under the user while they test.
 
 1. The user asks for a change while testing.
-2. Write it into the spec first: the release notes when the change is visible, the tickets, and "Decided design" in the coordination file, and add it to the list "Changes since the last passed round".
+2. Write it into the spec first: the release notes when the change is visible, the tickets, and "Decided design" in `DESIGN.md`, and add it to the list "Changes since the last passed round".
    Agents may complete the spec part (for example a contract delta marked PROPOSED), but nobody changes code yet.
 3. When the user says done, send the collected changes to the implementers that own the repositories; each records its commit on the list.
 4. Then the testers run a regression round sized to everything on the list, and only then go to wrap-up.
@@ -184,12 +199,11 @@ Changes are specified during the iteration and implemented only at its end: the 
 ## 11. Wrap-up
 
 1. Collect from each agent its commits and its list of what is left open.
-2. Verify each branch yourself: the commits are there, nothing is pushed, the files that had to stay untouched are still uncommitted.
+2. Verify each branch yourself: every commit is pushed to its draft PR, the PR description matches what was built, the files that had to stay untouched are still uncommitted.
 3. Check the definition of done against the evidence, not against the agents' summaries.
 4. Update each ticket so it describes what was built, not what was planned, and add the release prerequisites (migrations, config objects to create in live, flags, order of releases).
    Finalise the release notes from what was built and proven: drop or reword any line a test did not prove, and post them on the tickets.
-5. Report to the user, in this order: release prerequisites, the final release notes, then the result with its evidence, what the environment could not test, the agents' open items passed on unfiltered, the decisions waiting for them (copy, pushes, PRs), and what is still running locally.
-   Push and PRs only on their explicit go-ahead, one per push.
+5. Report to the user, in this order: release prerequisites, the final release notes, then the result with its evidence, what the environment could not test, the agents' open items passed on unfiltered, the decisions waiting for them (copy, marking the PRs ready for review), and what is still running locally.
 6. Save the smoke tests on each ticket as a comment, for whoever touches this code next, built from the testers' `report.md`: per variant, the cases with their outcome and external record ids, the accounts and setup they needed, how to rerun them, and the bugs found with their fixing commit.
    Scripts that live only in the shared folder are lost with it: attach them, or write the steps in the comment.
 7. Clean up only what the run started, and only once the user has said the iteration is finished: the environment agent deletes test objects it and the testers created (their ids are in the Log) and stops its servers; you stop the agents, and close the workspace if the user agrees.

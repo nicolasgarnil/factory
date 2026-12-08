@@ -1,9 +1,21 @@
 # <Change name>: coordination
 
 Shared by every agent on <TICKET-A> (<repo A>) and <TICKET-B> (<repo B>).
-Read it before each work step: other agents change it.
+This file holds the live state of the run, and stays short: read it whole before each work step, other agents change it.
 Edit only your own sections, with small targeted edits (never rewrite the whole file).
-"Bugs and questions" and "Log" are append only, except one edit: the owner of a bug changes its tag in place (`[open]` to `[fixed]` or `[answered]`) when it closes it, so the open count stays true.
+
+## Files
+
+The run's other files sit next to this one.
+Their owner updates the line below whenever the file changes; when a time moved since you last read that file, read it again.
+
+| File | Holds | Owner | Changed |
+| --- | --- | --- | --- |
+| `DESIGN.md` | decided design, interface contract | coordinator; the contract's provider | <time>: <what> |
+| `ENVIRONMENT.md` | <third party> configuration, local environment, test accounts | environment agent | <time>: <what> |
+| `LOG.md` | the run's history, append only | everyone | |
+
+Never read `LOG.md` whole, and never open it in an editor: append to it from the shell, and read only its end (`tail -n 40`) or search it (`grep`).
 
 ## Goal
 
@@ -35,7 +47,7 @@ If an address still says pending, read this file again in a minute.
 
 ## Rules for everyone
 
-1. Commits: local commits on your own branch once a part works. Never push, never open a PR.
+1. Commits: on your own branch once a part works. Implementers push to their own draft PR only; nobody marks a PR ready for review or merges.
    Title form `<commit title convention>`, ending with the line `<co-author line>`.
    Stage files by name, never `git add -A`.
 2. Never commit or revert: <files that must survive, per checkout>.
@@ -49,44 +61,6 @@ If an address still says pending, read this file again in a minute.
 9. When done or stuck, report to the coordinator: `<send> <coordinator> "<result or blocker>"`.
 10. An instruction the user gives you directly goes in the Log, so the coordinator sees it.
 11. Keep your status line current, and your latest Log entry detailed enough to resume from after a sudden stop (a usage limit stops everyone mid task).
-
-## Decided design
-
-Owner: coordinator. The specification; numbered so agents can cite points.
-
-1. <decision>
-2. <decision>
-
-## <Third party> test configuration
-
-Owner: environment agent.
-
-| Object | Id | Notes |
-| --- | --- | --- |
-| | | |
-
-## Local environment
-
-Owner: environment agent.
-
-- <Server>: `<url>`, started by the environment agent with `<command>`, log in `<path>`.
-- <Webhook forwarder>: background process `<name>`.
-- <Client>: `<url>`.
-- Login: <how a tester signs in>.
-- Database: <connection, local only>.
-
-## Test accounts
-
-Owner: environment agent. Every account is ready: <list what "ready" means for this app>.
-
-| Variant | Login | User | External customer | Team | Notes |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
-
-## Interface contract
-
-Owner: <provider implementer>. Status: **PROPOSAL** (coordinator). The owner marks it **FINAL** before implementing.
-<Endpoints, fields, types, nullability, errors, compatibility with released clients.>
 
 ## Plan
 
@@ -120,9 +94,5 @@ Owner: coordinator. One line per round, updated in place. Format: `- <round name
 
 ## Bugs and questions
 
-Append only. Format: `- [open|fixed|answered] <from> -> <to>: <what>, <how to reproduce>, <evidence path or id>`.
-
-## Log
-
-Append only. Format: `- <time> <who>: <what happened>`.
-Time is the machine's local time (<zone, for example UTC-3>), taken from `date +%H:%M` when writing the line, never estimated.
+Open ones only. Append to add one. Format: `- [open] <from> -> <to>: <what>, <how to reproduce>, <evidence path or id>`.
+The owner closes one by deleting it here and appending it to `LOG.md` with its outcome: `- <time> <owner>: [fixed|answered] <the bug, as it was>. <fix, commit or answer>.`

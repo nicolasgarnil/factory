@@ -17,7 +17,7 @@ Check `herdr-app commands` for the exact argument names before each new command.
 | Background process | `hc run --bg --outlive-parent --name <name> --cwd <folder> <command>` (without `--outlive-parent` it dies with the agent that started it), then `hc wait <name> --output "<ready line>"`, `hc read <name> --lines 50` |
 | Stop what you started | `hc kill <t>; hc rm <t>` |
 
-In briefs and the coordination file, `<send> <address>` becomes `hc send <t>`.
+In briefs and the shared files, `<send> <address>` becomes `hc send <t>`.
 
 ## Behaviours to plan around
 
@@ -35,21 +35,36 @@ Target: one space with a friendly human name (never a ticket id), holding:
 - the coordinator in its own tab;
 - the environment agent and each implementer in their own full tab, named after the role, never split;
 - the testers in one `testers` tab, split side by side only while they run in parallel (a single tester gets an unsplit tab);
-- the factory board in a `board` tab: a summary of the coordination file and every agent's live status (see below).
+- the factory board in a `board` tab: a summary of the coordination file and `LOG.md` next to it, and every agent's live status (see below).
 
 
-Herdr cannot move a tab to another space and the coordinator cannot move itself, so build the layout in the coordinator's own space.
-
-Own space id: the `herdr.space` label in `hc get $HC_TERMINAL_ID`; confirm with `herdr-app ls`.
+Always create a new space for the run, at launch.
+Never add the run's tabs to the space you happen to sit in, and never rename it: it is usually the user's own repository space, with tabs of theirs.
 
 ```sh
-herdr-app do space.rename --id <own space> --name "<friendly name>"
+herdr-app do space.new --name "<friendly name>" --folder <shared folder> --focus false
 ```
+
+The reply gives the new space id.
+Then move yourself into it: a running terminal changes space without a restart, and keeps its address.
+
+```sh
+herdr-app do space.select --id <run space>
+herdr-app do terminal.park --terminal $HC_TERMINAL_ID
+herdr-app do terminal.keep --terminal $HC_TERMINAL_ID --place tab
+herdr-app do tab.rename --id <tab from the keep reply> --name coordinator
+herdr-app do tab.move --id <that tab> --index 1
+```
+
+`terminal.keep` puts the terminal in a new tab of the selected space, so select the run space first.
+Wait a second between park and keep.
+Close the empty shell tab `space.new` made (`tab.close` with `--confirmed true`).
+The same park, select, keep moves an agent already started elsewhere.
 
 Each implementer, in its own tab:
 
 ```sh
-herdr-app do tab.new --space <own space> --name <role> --folder <repo folder> \
+herdr-app do tab.new --space <run space> --name <role> --folder <repo folder> \
   --argv '["claude","--model","opus","--permission-mode","auto"]' \
   --task "<one line prompt>" --focus false
 ```
@@ -68,7 +83,7 @@ Install it once by linking the mod folder into Herdr's mods folder, then open it
 
 ```sh
 ln -s <plugin root>/herdr/factory-board ~/.config/herdr-app/mods/factory-board
-herdr-app do tab.new '{"name":"board","space":"<own space>","mod":"factory-board","props":{"file":"<shared>/COORDINATION.md"},"focus":false}'
+herdr-app do tab.new '{"name":"board","space":"<run space>","mod":"factory-board","props":{"file":"<shared>/COORDINATION.md"},"focus":false}'
 ```
 
 An agent table row that says it is not part of the run is left off the board.

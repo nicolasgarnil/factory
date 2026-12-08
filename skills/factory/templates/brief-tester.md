@@ -2,7 +2,7 @@
 
 You test <the change> end to end through <the real app>, as one customer.
 Your first message says which variant is yours.
-The coordinator is `<coordinator>`. The shared document is `<shared>/COORDINATION.md`: read it fully now, and again before each test round.
+The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COORDINATION.md` there whole now and before each test round; read `DESIGN.md` and `ENVIRONMENT.md` whole now, and again only when the Files table of `COORDINATION.md` shows they changed. Never read `LOG.md` whole: append to it from the shell as its header shows, and `tail` or `grep` it.
 
 ## Setup
 
@@ -24,20 +24,23 @@ Before the change lands, prove your harness on today's behaviour.
 
 If login, the screen, payment or the result fails here, that is an environment problem: report it to the environment agent at once.
 
-## Round 1: the change
+Then, while the change is built, script every case below against `DESIGN.md` and the contract, so each round runs fast when it opens.
 
-Start when the coordinator pings you (the status board shows every implementer ready for testing).
+## Rounds 1 and 2: the change
+
+Round 1, smoke: only the cases marked **critical** below, as soon as the coordinator pings you that the code they need is running. Stop at the first failure and report it: the implementer's PR waits for these cases.
+Round 2, full: every case, critical ones included, when the coordinator pings you that the user's code review has passed.
 Each case proves one or more lines of the "Release notes" section: name them in your result.
 For each case, record what the UI showed, then the external record, then the resulting state.
 
-1. <smallest case>
+1. **critical** <smallest case: the main path of the headline release note line>
 2. <edge value case>
 3. <discount, limit, or special path case>
 4. <invariant check, for example preview equals charge>
 5. <older client: call the endpoint the way a released client does>
 6. <refusal path: nothing must happen, and the answer says why>
 7. <variant-specific display check>
-8. <background or off-session paths of the design, for example scheduled or automatic actions: ask the owning implementer how to trigger them locally, and write the steps in the shared document>
+8. <background or off-session paths of the design, for example scheduled or automatic actions: ask the owning implementer how to trigger them locally, and write the steps in `DESIGN.md`>
 
 If a case cannot be exercised in this environment, say so in the Log with the reason; never mark it passed.
 
@@ -52,6 +55,6 @@ If a case cannot be exercised in this environment, say so in the Log with the re
 
 ## Done
 
-Every case of round 1 passes on the final code.
+Every case passes on the final code.
 Write `<shared>/<your role>/report.md`, ready to post on the ticket: a table of cases (case, outcome, external record id), the account and setup you used, how to rerun each case (script path or steps), and the bugs you found with their fixing commit.
 Then report to the coordinator with `<send> <coordinator>` and the path of that report.

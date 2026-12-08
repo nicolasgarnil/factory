@@ -137,7 +137,8 @@ function parseRounds(lines) {
   }).filter(Boolean);
 }
 
-export function parseCoordination(text) {
+// logText: the run's LOG.md, when the Log lives in its own file; else the file's Log section is used.
+export function parseCoordination(text, logText = null) {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const title = lines.map((l) => /^#\s+(.+?)\s*$/.exec(l)).find(Boolean)?.[1] ?? "";
   const sections = splitSections(lines);
@@ -147,7 +148,7 @@ export function parseCoordination(text) {
     agents: parseAgents(section(sections, "agents")),
     status: parseStatus(section(sections, "status board", "status")),
     bugs: parseBugs(section(sections, "bugs")),
-    log: parseLog(section(sections, "log")),
+    log: parseLog(logText === null ? section(sections, "log") : logText.replace(/\r\n?/g, "\n").split("\n")),
     plan: parsePlan(section(sections, "plan")),
     rounds,
     round: [...rounds].reverse().find((r) => r.state === "running") ?? rounds[rounds.length - 1] ?? null,
