@@ -50,6 +50,15 @@ They say, per audience (customers, partners or API consumers, support), what eac
 Write them in the "Release notes" section of the coordination file and on the tickets.
 Everything after derives from them: a design that cannot deliver a line is reopened, a line no test proves is not done, and a behaviour the notes do not mention is either added to them or questioned.
 
+### Build what was asked, nothing defensive
+
+Agents, and you, tend to add safety nets nobody asked for: a resync endpoint in case someone edits the third party by hand, a reconciler, a backfill, a fallback path, extra handling for a race or a value changing between two steps.
+Each one is code the user must review, test and maintain, and it hides the state it was meant to repair.
+The default is the opposite: our own flows write correct state, an impossible state fails loudly, and the few existing records that need it are fixed by hand before the release.
+So nobody adds a mechanism, endpoint, job, fallback or edge case handling the design does not name.
+When one seems needed, it is a question for the user, with the simplest answer as default ("not handled: it fails loudly"), and only their yes puts it in the design.
+This holds for your own design work too: the design you write lists only what the user asked or approved.
+
 ## 1. Ask once, with defaults
 
 Ask only what you cannot find out yourself, as one numbered list, each item with a default, so a single "go" settles it:

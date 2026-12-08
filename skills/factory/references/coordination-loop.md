@@ -44,6 +44,7 @@ Keep that discipline from the start; it is what makes a stop cheap.
 
 - Answer every question by message and write the answer in the file (close the question in "Bugs and questions" by moving it to `LOG.md` with the answer).
 - Decide yourself what the design already settles; escalate to the user only what changes the design, the scope, the cost, or a shared environment.
+- An agent proposing a safety net the design does not name (resync, reconciler, backfill, fallback, handling for a manual edit or a race) is proposing a scope change: answer "not handled, it fails loudly" unless the user says otherwise, and never forward it as a decision already taken.
 - Keep the user posted in one line per meaningful change, leading with what they must decide.
 
 ## Restarts
