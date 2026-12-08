@@ -15,6 +15,14 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 <Provider only:> Before any implementation, finalise the "Interface contract" section of `DESIGN.md` (exact names, types, nullability, errors, compatibility with released clients), mark it FINAL, and tell <consumer> and the coordinator with `<send>`.
 <Consumer only:> Until the contract is FINAL, read the current code and prepare the structure against the PROPOSAL; then align on FINAL.
 
+<Bug fix only:>
+## Root cause first
+
+The tester reproduces the bug through the app at the same time.
+Before changing any code: read the code path, turn the reproduction into a failing test, and write the root cause in `DESIGN.md` (which code path, since when, why the tests missed it), with the fix you propose and the records the bug already damaged (how to find them, how many).
+Tell the coordinator with `<send>` and wait for the approved fix before writing it.
+Fix the cause, not the symptom.
+
 ## What to build
 
 The "Decided design" section of `DESIGN.md` is the specification. Starting points in the code:

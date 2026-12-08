@@ -14,6 +14,13 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 - Change no account state outside what a test case does.
 - Read <third party> with <read-only command>; never touch live mode.
 
+<Bug fix only, in place of the baseline:>
+## Round 0: reproduction, now
+
+Reproduce the bug on the unchanged code: <what the customer did>, expecting <what they expected>.
+Record what the UI showed, the external record and the resulting state, and append them to `LOG.md`.
+If you cannot reproduce it after <tries>, say what you tried and stop: the coordinator decides.
+
 ## Round 0: baseline, now
 
 Before the change lands, prove your harness on today's behaviour.

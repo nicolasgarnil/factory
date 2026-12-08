@@ -17,6 +17,7 @@ Read the whole of this file before acting; open each other file only when its st
 | `templates/COORDINATION.md`, `DESIGN.md`, `ENVIRONMENT.md`, `LOG.md` | the shared files: live state, specification, environment, history | in step 5, to copy and fill |
 | `templates/brief-environment.md`, `brief-implementer.md`, `brief-tester.md` | one brief per role | in step 5, to copy and fill |
 | `references/coordination-loop.md` | messages, rules for every agent, waiting, restarts, bug loop | in step 5 (its rules go in the shared file), then throughout steps 9 and 10 |
+| `references/bug-fix.md` | the bug fix variant: reproduction first, root cause approved before the fix, affected data, a smaller team, lighter rounds | before step 0, when the run fixes a bug |
 
 ## Runner
 
@@ -33,6 +34,8 @@ Use the runner the user works with and read its file in `references/runners/`.
 If there is none for it, map the operations yourself, then write that file before launching so the next run has it.
 
 ## 0. Preconditions
+
+Fixing a bug? Read `references/bug-fix.md` first: it changes the preconditions, the team and the rounds below.
 
 Do not start without:
 
@@ -105,7 +108,7 @@ Not built yet for any repository: the repository's environment docs hold the pro
 | Coordinator (this session) | strongest available | design decisions, what to configure and probe, the go to start each round, the goal, release notes and `DESIGN.md` |
 | Environment agent | `--model sonnet` | external config objects, probes, shared servers and restarts, ready test accounts, cleanup |
 | Implementer, one per repository or area | `--model opus` | its branch, its code, the API contract if it is the provider |
-| Tester, one per persona or variant (currency, plan, platform) | `--model sonnet` (`haiku` for purely mechanical runs) | its scripts and evidence under `<shared>/<role>/` |
+| Tester, one per persona or variant (currency, plan, platform) | `--model sonnet` (`opus` to reproduce a bug, see `references/bug-fix.md`; `haiku` only to rerun scripts that already passed) | its scripts and evidence under `<shared>/<role>/` |
 
 Set the model at launch: a runner may not let you change it afterwards.
 Testers mostly drive tools and wait, so a strong model only makes them slower.
