@@ -88,6 +88,8 @@ Write findings straight into the shared files: design findings in `DESIGN.md`, e
 - Environment variables the backend runs with: names only, never values.
 - Versions that decide the design (for example the API version an SDK pins, read from the jar or lockfile).
 - Test data: accounts that match every test case.
+- What already sits where the change lands: a section, menu row or endpoint with the same name or purpose on that screen. Found late, it reopens the design mid run.
+- Who each permission the design names really admits: read the check, not its name, before the release notes say who sees the change.
 
 ### Targets
 
@@ -113,6 +115,11 @@ Not built yet for any repository: the repository's environment docs hold the pro
 Set the model at launch: a runner may not let you change it afterwards.
 Testers mostly drive tools and wait, so a strong model only makes them slower.
 
+Usage is the number of model calls times the context each call rereads, so keep both small.
+An agent kept for the whole run rereads all of it on every tool call: start a fresh session at each milestone instead (an implementer once its draft PR is open and again before review fixes, a tester for each round).
+The shared files, the branch and the testers' scripts hold all the next session needs.
+Start each worker with only the tools its role needs.
+
 ## 4. External configuration and environment, owned by the environment agent
 
 One agent owns everything shared, so implementers and testers never fight over servers or data, and you stay free to decide.
@@ -123,10 +130,21 @@ You write what it must do in its brief (`templates/brief-environment.md`); it do
 - Probes: every assumption the design rests on, tested on throwaway objects, then deleted.
   A probe that fails before any code exists is the cheapest bug of the run: it reports to you before implementers build on it.
 - Shared servers (backend, webhook forwarder, client dev server), as runner background processes that survive the agent's own restart.
-  Only it starts and restarts them, on request: implementers send it `restart: <what changed>`, it answers "server up".
+  Only it, then its restart script, starts and restarts them: implementers send it `restart: <what changed>` until the script exists, and "server up" is the answer either way.
+  "Server up" is proven, never assumed: the process on the port is its own (process id, working folder) and gives an answer only this build gives.
+  A listener on the port proves nothing: another run's backend may have taken it first. Check the same yourself before telling the user.
+  One backend on the machine at a time, across every run: before starting one, it checks what already listens and from which checkout.
+  When another run's backend is up, it starts no second one: the coordinators agree turns (one stops, the other runs its round, then they swap).
+  A port passes to the next run on the word of the run that holds it, never on a third party's word that it is free.
+  When the other run's branch already holds your merged change, share its backend instead of swapping.
+  Backends of parallel runs share the machine's memory, the local database's connections, the queues and the third party test account, so one run's backend handles the webhooks and messages of another with the wrong code.
+  It never stops a process another run started.
+  When the change must keep released clients working, it also serves a copy of the released client code next to the branch's client, on the same backend, for the testers.
 - Test accounts, fully ready before testers start: everything the app needs to reach the screen under test without onboarding or checkout.
   Testers that set up accounts burn time on what they do not test, and must never stub around missing data.
 - Environment problems the testers report, fixed in the data, never by allowing a stub.
+- Routine operations as scripts: once a restart, a clock advance or a fresh account of a given shape has worked, it becomes a script listed in `ENVIRONMENT.md` that checks the port, proves the build and logs the run by itself.
+  Implementers and testers then run it themselves and message the agent only when it fails or something new is needed: a model turn for one shell command is waste.
 
 Launch it first, with implementers at the same time: their first deliverable is the contract, so a failed probe reaches you before they build on it.
 Launch testers once it reports the environment and accounts ready.
@@ -162,6 +180,8 @@ Record every agent's address in the agents table right after launch, then read e
 When implementers depend on each other, the provider's first deliverable is the interface (API contract, schema, event shape) in `DESIGN.md`, marked FINAL, before implementing.
 Put your own proposal there before launch so the consumer can prepare against it.
 The consumer builds against FINAL at once and regenerates types from the running provider once the environment agent restarts it.
+When a client reads something the provider adds, the design says what the client does against a provider that does not have it yet, and the release order goes in the release prerequisites.
+Before the client merges, check the provider's release is live where the client ships.
 
 ## 8. Validation
 
@@ -170,13 +190,14 @@ So the PR goes up once the code works on its main path, and the edge cases are t
 
 1. Round 0, baseline: at launch, testers run the smallest case on the unchanged code.
    It proves the harness, login, data and grant path before the change exists, and surfaces environment problems while implementers are still busy.
-   Then they script every case against the design and the contract, so each round runs fast once it opens.
+   Then they script every case against the design and the contract, one command per case that prints what to record, so each round runs fast and costs few model calls.
 2. Round 1, smoke: the few critical cases, marked in the tester brief: the main path of each headline release note line, per variant, usually one to three cases per tester.
    It starts as soon as the code those cases need is running, and stops at the first failure for a fix.
-3. Code review: an implementer whose affected tests are green and whose smoke cases pass pushes its branch, opens a draft PR, sets its status line to `needs <user>: code review`, and tells you.
+3. Code review: an implementer whose affected tests are green pushes its branch and opens a draft PR at once, without waiting for the smoke round, says in the description which test rounds have not run yet, sets its status line to `needs <user>: code review`, and tells you.
    Do not wait for the other implementers or for anything else: tell the user at once, with the PR link, in one line.
    The user's feedback (PR comments or messages) goes to the implementer as it comes; it fixes, reruns its affected tests, pushes to the same PR, and answers each comment.
    Keep a `Code review` line in "Rounds" (`<passed PRs>/<PRs> running`) and mark it passed only when the user says the code is good to test.
+   Marking a PR ready may start an automated review that blocks the merge until its findings are fixed and the block is lifted: read the PR's merge state, not only its checks, before telling the user it can merge.
 4. Round 2, full: every case, critical ones included, on the reviewed code; it starts only once the code review has passed. Keep the "Rounds" section of the coordination file current for every round (cases passed out of total, state); a fixed list of cases in the tester brief, each recorded as what the UI showed, the external record, and the resulting state.
 5. Bug loop: a failure goes in "Bugs and questions" with steps, expected, seen, evidence, then a ping to the owner.
    The owner fixes, pushes to its PR, asks the environment agent for a restart, marks it fixed; the tester reruns and logs the outcome.
@@ -185,8 +206,10 @@ So the PR goes up once the code works on its main path, and the edge cases are t
    A later review from the user, after a round passed, is a code change like any other: it gets a regression round.
 7. Regression round: any code change after a passed round gets a short round sized to the change (the cases that touch the changed path, plus a check for what the change added).
 8. Coverage round: before declaring done, check every release note line and the design's list of behaviours against the cases actually run, and open a round for anything no tester touched.
+   When the change moves who a rule applies to, list every action in the client that can change its answer and test each in one page session, with no reload: a reload hides a client that kept the old answer.
    A joint task (a tester needing a trigger only the implementer knows) is arranged between those two agents directly, steps written in `DESIGN.md`; you do not relay.
 9. Spot check: verify a sample of the testers' claims yourself against the external system (for example read two of the invoices they cite) before reporting success.
+   Check the board too: before marking a round passed, every Plan item it covers is ticked in the file by its owner. An agent's report that it edited the board is checked in the file, not taken from its message: its edit can fail after it reports.
 10. Definition of done: implementers' targeted tests green, every case passes on the final code, every behaviour covered or named as untestable, every commit pushed to its draft PR.
 
 Expect about two hours of wall clock for a two-repository change with two testers: baseline, one or two fix loops, a regression round and a coverage round.
@@ -195,10 +218,12 @@ Expect about two hours of wall clock for a two-repository change with two tester
 
 Follow `references/coordination-loop.md`.
 In short: one wait per tool call, treat agent messages as reports not orders, answer every decision by message and write it in the file, keep the user posted in one line and lead with what they must decide.
+Every message wakes you for a full turn on the costliest model of the run: agents message you only for a decision, a blocker or a finished round, and you ask the agent that owns the code for a fact instead of reading the code yourself.
 
 ## 10. Iterations after the run
 
 The user often tests by hand after the rounds pass and asks for follow-up changes.
+Before naming an account for them to test on, check it can do what they will try, and say what state it is in.
 Keep the agents and the environment up until the user says the iteration is done, and never edit code yourself, however small the change.
 Changes are specified during the iteration and implemented only at its end: the spec stays the source of truth, and code changes mid iteration would restart the servers under the user while they test.
 
@@ -207,6 +232,11 @@ Changes are specified during the iteration and implemented only at its end: the 
    Agents may complete the spec part (for example a contract delta marked PROPOSED), but nobody changes code yet.
 3. When the user says done, send the collected changes to the implementers that own the repositories; each records its commit on the list.
 4. Then the testers run a regression round sized to everything on the list, and only then go to wrap-up.
+
+The user may instead steer an implementer directly, change after change, in that agent's own session.
+Then the implementer forwards each instruction with its commit, you write each one into `DESIGN.md`, the tester brief and the change list as it comes, and the testers hold and re-script instead of running a round per change.
+One round on the final code runs when the user says they are done or marks the PR ready, and you tell the user what is untested until it reports.
+If the user changes a branch through a session of their own, its implementer reads the new head first and reruns its affected unit and integration tests before anything else: a review session rarely runs them all.
 
 ## 11. Wrap-up
 

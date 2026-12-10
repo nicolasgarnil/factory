@@ -12,6 +12,7 @@ Use the factory only for a bug that needs the real app, several systems or a tes
 3. Team: one implementer and one tester.
    Launch the tester on Opus for the reproduction: turning a vague customer report into steps that show the bug takes exploration and judgement.
    Once the bug is reproduced and its steps are scripted, the later rounds run on Sonnet: relaunch the tester or start a new one on its scripts.
+   The new tester's brief names the Plan items it takes over, so it ticks them: a replacement does not know its predecessor's items are now its own.
    An environment agent only when the setup is heavy (third party config, several servers, test clocks); otherwise the tester prepares its own account and the implementer runs the server, and the briefs say so.
 4. Round 0 is the reproduction: the tester reproduces the bug through the real app on the unchanged code, with evidence (what the UI showed, the external record, the resulting state).
    In parallel, the implementer reads the code path and turns the reproduction into a failing test, before changing any code.

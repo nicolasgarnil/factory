@@ -24,9 +24,14 @@ In briefs and the shared files, `<send> <address>` becomes `hc send <t>`.
 - `hc send` wraps text in `<hc>` tags, so `/model` or any slash command arrives as plain text: choose the model at launch.
   Switching a running agent works only by typing keys into it (`hc keys`), and Claude Code then rewrites the user's default model in its settings: put the default back afterwards.
 - A send to an agent still starting up can be lost: put the first task in the launch, never in a later send.
+- A worker started with the user's whole configuration carries every connector in its context on each call: launch testers and the environment agent with `--strict-mcp-config` and only the servers the role needs.
+- To shrink a long session at a milestone, start a new agent in the same folder with a one-line task that points at its brief, its status line and its latest Log entry, then close the old one.
+  `/compact` reaches a running agent only as typed keys (`hc keys`), while it is idle.
 - Agents started through `herdr-app` are not hc children of the coordinator: `hc wait --children` gets no notice when one blocks or exits.
   Read the status board and each worker's screen between waits.
 - A foreground `hc wait` moves to the background when the person types: start no second wait until it reports.
+- An agent whose screen shows its turn done with a shell still running has stalled on a background command that never returned: after a few minutes, message it to stop that shell and read what it left.
+- `hc wait <t>` on an agent that is already idle returns at once: wait on an agent that is working, or end the turn when only the user can move things.
 
 ## Layout and launch
 

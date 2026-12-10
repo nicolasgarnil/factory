@@ -32,6 +32,7 @@ Before the change lands, prove your harness on today's behaviour.
 If login, the screen, payment or the result fails here, that is an environment problem: report it to the environment agent at once.
 
 Then, while the change is built, script every case below against `DESIGN.md` and the contract, so each round runs fast when it opens.
+One command per case, which prints what you must record: every step you drive by hand costs a model call.
 
 ## Rounds 1 and 2: the change
 
@@ -52,6 +53,8 @@ For each case, record what the UI showed, then the external record, then the res
 If a case cannot be exercised in this environment, say so in the Log with the reason; never mark it passed.
 
 ## Reporting
+
+Message the coordinator only for a decision, a blocker, or when your round is done; case results go to the Log and your status line.
 
 - A failure goes in "Bugs and questions" with the steps, expected, seen, and evidence (screenshot path, external id, response body).
   Then ping the owner: <provider> for wrong data, <consumer> for display. When unsure, ping both.

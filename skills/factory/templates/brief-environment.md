@@ -26,8 +26,9 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 ## While the run goes
 
 - Restarts: an implementer sends you `restart: <what changed>`.
-  Restart the server from that implementer's branch, wait for its ready line, check it answers, then answer "server up" to the implementer and ping the testers and the consumer implementer. Log it.
+  Check the port is free just before starting, restart the server from that implementer's branch, wait for its ready line, and check the process answering is yours (its process id and working folder, and an answer only this build gives), then answer "server up" to the implementer and ping the testers and the consumer implementer. Log it.
 - Restart a client dev server after agents switch branches under it: a stale build cache can serve broken output.
+- Once a restart, a clock advance or an account of a given shape has worked, make it a script that checks the port, proves the build and logs by itself, list it in `ENVIRONMENT.md`, and tell the agents to run it themselves.
 - Environment problems reported by testers (login, data, accounts, servers): fix the data, never allow a stub, log what you changed.
 - Questions that change the design, or need an object outside your list: ask the coordinator.
 - Print environment variable names only, never their values.

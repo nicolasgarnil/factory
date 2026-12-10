@@ -45,7 +45,7 @@ Points that need care:
 
 - The rules in `COORDINATION.md` apply.
 - Checks you may run: <exact commands>.
-- To have your code running: run your checks, then `<send> <environment> "restart: <what changed>"`, and wait for "server up".
+- To have your code running: run your checks, then `<send> <environment> "restart: <what changed>"`, and wait for "server up" (once `ENVIRONMENT.md` lists a restart script, run that instead).
 - Testers report bugs in `COORDINATION.md` and ping you. Fix, ask for a restart, then close the bug: delete it there and append it to `LOG.md` as fixed, with the commit.
 - <Consumer only:> keep stable selectors (`data-testid` or accessible names) on what testers check, and list them in `DESIGN.md`.
 - Mark your Plan items `[~]` when you start one and `[x]` when it is finished, and keep your line of the status board current, and say "ready for testing" only when your code is running.
