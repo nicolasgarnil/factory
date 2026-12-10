@@ -4,14 +4,19 @@ A Herdr mod that shows a factory run at a glance, in its own tab, so you do not 
 
 ## What it shows
 
-- Header: the run name, the current round with a progress bar (when the file has a "Rounds" section), open bugs, pending changes, and how many agents work or need you.
-- One card per agent of the Agents table: role, address, live status from Herdr (working, needs you, done, idle, gone, pending), and its status board line.
-- A blocked agent's card is outlined and tinted in the theme's blocked color.
-- Clicking a card focuses that agent's terminal.
-- Open bugs: who filed it, for whom, and the start of the text.
-- The latest 15 Log entries, newest first, with inline code rendered and long entries wrapped.
+The tasks are the board; the agents are a detail.
 
-The board rereads the files when their folder changes, and every 10 seconds while the window is visible.
+- Header: the run name and one chip per agent of the Agents table, with its live status from Herdr (working, needs you, done, idle, gone, pending).
+  Hovering a chip shows the agent's status board line; clicking it focuses that agent's terminal.
+- Next to the name, when the folder holds a `DESIGN.md`: a switch between the tasks and the design, which the board renders as Markdown in place of the lanes.
+- Under the name: task progress (Plan items done out of all), the current round with a progress bar (when the file has a "Rounds" section), open bugs and pending changes.
+- A red line for every agent that waits on a person: its status board line says `needs <who>`, or its terminal is blocked on a prompt. Clicking it focuses that agent.
+- The tasks in three lanes: to do (open bugs first), in progress, done. Each task is one row with its owner and its text; clicking it focuses the owner's terminal.
+  "To do" keeps the Plan's order; "In progress" and "Done" show the latest change first.
+  The board notes the time it sees a task change lane (kept per coordination file) and shows it on the row; a task whose change it did not see has no time and keeps the Plan's order.
+  The lanes share the width equally, and one chip per owner filters them and says how many of its tasks are left.
+
+The board rereads the file when its folder changes, and every 10 seconds while the window is visible.
 Agent statuses update live.
 
 ## File format
@@ -23,13 +28,9 @@ Every section is optional, and lines the board does not understand are skipped.
 - `## Agents`: a table with a Role column and an Address (or Terminal) column holding the terminal address, for example `t7y`.
 - `## Status board`: bullets `- <role> (`tNN`): <text>`; indented lines continue the bullet.
 - `## Bugs and questions`: bullets `- [open|fixed|answered] <from> -> <to>: <what>`; only open ones are listed.
-- Log: bullets `- HH:MM <who>: <what>`, appended in order; indented lines continue the entry.
-  Read from `LOG.md` in the same folder when it exists, else from the file's `## Log` section.
 - `## Rounds`: bullets `- <round name>: <passed>/<total> <state>`, state one of planned, running, passed, failed.
   The running round is shown, else the last one.
 - `## Changes since the last passed round`: one bullet per pending change.
-
-"Newest first" follows the order of the Log in the file, not the times written in it.
 
 ## Install
 

@@ -44,11 +44,6 @@ function bullets(lines) {
   return items;
 }
 
-function dedent(lines) {
-  const indent = Math.min(...lines.map((l) => /^\s*/.exec(l)[0].length));
-  return lines.map((l) => l.slice(indent));
-}
-
 function parseAgents(lines) {
   const rows = lines.filter((l) => /^\s*\|/.test(l)).map((l) =>
     l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()));
@@ -109,16 +104,6 @@ function parseBugs(lines) {
   }).filter(Boolean);
 }
 
-function parseLog(lines) {
-  return bullets(lines).map((b, index) => {
-    const rest = b.rest.length ? "\n" + dedent(b.rest).join("\n") : "";
-    const m = /^(\d{1,2}:\d{2})\s+([A-Za-z0-9_.\-/]+)((?:\s*\([^)]*\))?)\s*:\s*(.*)$/.exec(b.first);
-    if (!m) return { index, time: "", who: "", text: b.first + rest };
-    const note = m[3].trim();
-    return { index, time: m[1], who: m[2], text: (note ? `${note} ` : "") + m[4] + rest };
-  });
-}
-
 function parsePlan(lines) {
   return bullets(lines).map((b) => {
     const m = /^\[([ xX~])\]\s*(?:([^:]{1,40}?):\s+)?(.*)$/.exec(b.first);
@@ -137,8 +122,22 @@ function parseRounds(lines) {
   }).filter(Boolean);
 }
 
-// logText: the run's LOG.md, when the Log lives in its own file; else the file's Log section is used.
-export function parseCoordination(text, logText = null) {
+export const taskKey = (p) => `${roleKey(p.owner)}|${p.text}`;
+const taskState = (p) => (p.done ? "done" : p.running ? "running" : "todo");
+
+// When each Plan item last changed lane, as far as the board saw it: `seen` is the previous answer (null the first time).
+// An item whose change the board did not see has no time.
+export function stampTasks(seen, plan, now) {
+  const next = {};
+  for (const p of plan) {
+    const before = seen?.[taskKey(p)];
+    const state = taskState(p);
+    next[taskKey(p)] = before?.state === state ? before : { state, at: seen ? now : null };
+  }
+  return next;
+}
+
+export function parseCoordination(text) {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const title = lines.map((l) => /^#\s+(.+?)\s*$/.exec(l)).find(Boolean)?.[1] ?? "";
   const sections = splitSections(lines);
@@ -148,7 +147,6 @@ export function parseCoordination(text, logText = null) {
     agents: parseAgents(section(sections, "agents")),
     status: parseStatus(section(sections, "status board", "status")),
     bugs: parseBugs(section(sections, "bugs")),
-    log: parseLog(logText === null ? section(sections, "log") : logText.replace(/\r\n?/g, "\n").split("\n")),
     plan: parsePlan(section(sections, "plan")),
     rounds,
     round: [...rounds].reverse().find((r) => r.state === "running") ?? rounds[rounds.length - 1] ?? null,
