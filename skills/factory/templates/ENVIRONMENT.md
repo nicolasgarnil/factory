@@ -3,6 +3,12 @@
 Owner: environment agent.
 After editing this file, update its line in the Files table of `COORDINATION.md` and tell the agents it affects with `<send>`.
 
+## Probes
+
+| Assumption | How it was tested | Outcome |
+| --- | --- | --- |
+| | | |
+
 ## <Third party> test configuration
 
 | Object | Id | Notes |

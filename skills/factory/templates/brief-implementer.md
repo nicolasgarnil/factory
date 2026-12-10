@@ -46,7 +46,7 @@ Points that need care:
 - The rules in `COORDINATION.md` apply.
 - Checks you may run: <exact commands>.
 - To have your code running: run your checks, then ask for a restart as the rules say, and wait for "server up".
-- Testers report bugs in `COORDINATION.md` and ping you. Fix, ask for a restart, then close the bug: delete it there and append it to `LOG.md` as fixed, with the commit.
+- Testers report bugs in `COORDINATION.md` and ring you. Fix each in a commit whose message names the bug, restart as the rules say, then delete the bug there and ring the tester.
 - <Consumer only:> keep stable selectors (`data-testid` or accessible names) on what testers check, and list them in `DESIGN.md`.
 - Say "ready for testing" only when your code is running.
 - Run only the unit and integration tests your change affects. Do not run review agents, review skills or review checklists: reviewing is the user's, on your PR.
@@ -58,7 +58,7 @@ The user reviews your code before the full test round, so a PR early saves every
 As soon as your first complete cut passes its affected tests, without waiting for the smoke round or for anyone else:
 
 1. Push `<branch>` and open a draft PR against `<base>`: <the repository's PR title and description conventions, ticket link>, saying in the description which test rounds have not run yet.
-2. Append the PR link to `LOG.md`, set your status line to `needs <user>: code review of <what>`, and send the link to the coordinator.
+2. Set your status line to `needs <user>: code review of <what>`, and send the PR link to the coordinator.
 3. Then the user's feedback comes as PR comments or messages from the coordinator: read the comments with `<PR comments command>`, fix, rerun the affected tests, push to the same PR, and answer each comment with what you changed.
 
 Say "ready for testing" once that code is running: the testers then run the few critical smoke cases.
@@ -70,5 +70,6 @@ Every later fix (review or tester bug) goes to the same PR.
 ## Done
 
 <Contract FINAL,> implementation complete, affected tests green, the user's review addressed, testers report every case passing, every commit pushed to your draft PR.
-Stay available afterwards: follow-up changes the user asks for while testing are written into the spec first, and come to you from the coordinator only when the user says the iteration is done. You may draft their contract delta, marked PROPOSED, but change no code until then; record each commit on the list "Changes since the last passed round".
+Your milestone is your draft PR open and the smoke round passed: then write your handoff and end your turn (rule 14).
+Review fixes, later bug fixes and follow-up changes go to a fresh session that reads this brief, the design, your handoff and its queue, and records each commit on the list "Changes since the last passed round".
 Then report to the coordinator with `<send> <coordinator>`: the list of commits, then what is left open, release prerequisites first (migrations, live config, flags, release order).

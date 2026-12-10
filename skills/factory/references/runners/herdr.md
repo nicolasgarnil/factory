@@ -25,7 +25,7 @@ In briefs and the shared files, `<send> <address>` becomes `hc send <t>`.
   Switching a running agent works only by typing keys into it (`hc keys`), and Claude Code then rewrites the user's default model in its settings: put the default back afterwards.
 - A send to an agent still starting up can be lost: put the first task in the launch, never in a later send.
 - A worker started with the user's whole configuration carries every connector in its context on each call: launch testers and the environment agent with `--strict-mcp-config` and only the servers the role needs.
-- To shrink a long session at a milestone, start a new agent in the same folder with a one-line task that points at its brief, its status line and its latest Log entry, then close the old one.
+- To shrink a long session at a milestone, start a new agent in the same folder with a one-line task that points at its brief, the old session's handoff and its queue on the board, then close the old one.
   `/compact` reaches a running agent only as typed keys (`hc keys`), while it is idle.
 - Agents started through `herdr-app` are not hc children of the coordinator, so no wait tells you when one blocks or exits: read the status board and each worker's screen between waits.
 - A foreground `hc wait` moves to the background when the person types: start no second wait until it reports.
@@ -39,7 +39,7 @@ Target: one space with a friendly human name (never a ticket id), holding:
 - the coordinator in its own tab;
 - the environment agent and each implementer in their own full tab, named after the role, never split;
 - the testers in one `testers` tab, split side by side only while they run in parallel (a single tester gets an unsplit tab);
-- the factory board in a `board` tab: a summary of the coordination file and `LOG.md` next to it, and every agent's live status (see below).
+- the factory board in a `board` tab: a summary of the coordination file and every agent's live status (see below).
 
 
 Always create a new space for the run, at launch.
@@ -82,7 +82,7 @@ herdr-app do pane.split '{"direction":"right","pane":"<tester pane 1>","argv":["
 
 Build the JSON with a short script (Python `json.dumps`) when the prompt has quotes.
 
-Board tab: the `factory-board` mod of this plugin (`herdr/factory-board/` at the repository root) shows the run name, the current round, open bugs and pending changes, one card per agent with its live status and status line (click to focus it), implementers and testers grouped, the Plan with open bugs as pending items (what is left, then what is done), and the Log, in panels resized by dragging.
+Board tab: the `factory-board` mod of this plugin (`herdr/factory-board/` at the repository root) is built around the tasks: the Plan and the open bugs in three lanes (to do, in progress, done) with a filter per owner, above them task and round progress, open bugs, pending changes and a line for every agent that waits on a person, one small chip per agent with its live status (hover for its status line, click to focus it), and a switch that shows `DESIGN.md` rendered in place of the lanes.
 Install it once by linking the mod folder into Herdr's mods folder, then open it on the run's file:
 
 ```sh

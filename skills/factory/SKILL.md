@@ -1,6 +1,6 @@
 ---
 name: factory
-description: Take a designed change (a feature, a bug fix, a migration, a refactor that must be proven end to end) through a team of agents, as their coordinator. An environment agent owns test configuration, servers and ready test accounts; implementer agents build the change (one per repository or area); tester agents prove it through the real app; this session decides, unblocks and verifies until it works. Use whenever the user wants to "launch agents on", "orchestrate", "run the factory on", "split this between a backend and a frontend agent", "have agents implement and test" a ticket or a set of tickets, or coordinate several agent sessions on one change, even if they do not say "factory". Not for a small change one session can make and verify alone.
+description: Take a designed change (a feature, a bug fix, a migration, a refactor that must be proven end to end) through a team of agents, as their coordinator. An environment agent owns test configuration, servers and ready test accounts; implementer agents build the change (one per repository or area); a tester writes tests that check themselves and prove it through the real app; this session decides, unblocks and verifies until it works. Use whenever the user wants to "launch agents on", "orchestrate", "run the factory on", "split this between a backend and a frontend agent", "have agents implement and test" a ticket or a set of tickets, or coordinate several agent sessions on one change, even if they do not say "factory". Not for a small change one session can make and verify alone.
 ---
 
 # Factory
@@ -14,11 +14,12 @@ Read the whole of this file before acting; open each other file only when its st
 | --- | --- | --- |
 | the repositories' own environment docs or skills | make targets, ports, ready test accounts, third party test setup, the test harness earlier runs left | in step 1; if a repository has none, have the environment agent write one during the run |
 | `references/runners/<runner>.md` | the runner operations for one tool (`herdr.md` exists), layout | in step 2 (who works where), again in step 6 |
-| `templates/COORDINATION.md`, `DESIGN.md`, `ENVIRONMENT.md`, `LOG.md` | the shared files: live state, specification, environment, history | in step 5, to copy and fill |
+| `templates/COORDINATION.md`, `DESIGN.md`, `ENVIRONMENT.md`, `LOG.md` | the shared files: live state, specification, environment, what the scripts ran | in step 5, to copy and fill |
 | `templates/brief-environment.md`, `brief-implementer.md`, `brief-tester.md` | one brief per role | in step 5, to copy and fill |
 | `references/coordination-loop.md` | messages, waiting, usage limits, decisions | once the agents are launched, then throughout steps 9 and 10 |
 | `references/validation.md` | the rounds, the user's code review, regression, coverage, spot checks, done | once the agents are launched |
 | `references/after-the-rounds.md` | iterations while the user tests by hand, wrap-up | once the rounds have passed |
+| `references/runs.md` | what each past run cost: time, usage per role, rounds, bugs found | at wrap-up, to add this run's line and compare |
 | `references/bug-fix.md` | the bug fix variant: reproduction first, root cause approved before the fix, affected data, a smaller team, lighter rounds | before step 0, when the run fixes a bug |
 
 ## Runner
@@ -70,7 +71,7 @@ Ask only what you cannot find out yourself, as one numbered list, each item with
 
 1. Shared folder path (default `~/workspace/<change-slug>/`, outside every repository).
 2. Name of the run's own new workspace in the runner (default: a friendly human name, never a ticket id); never reuse the workspace you sit in.
-3. Roles and models (default: implementers on Opus, testers on Sonnet, see section 3).
+3. Size, roles and models (default: the light size, implementers on Opus, the tester on Sonnet, see section 3).
 4. Standing go-aheads for this run, since the user's standing rules (their CLAUDE.md and memory) may require explicit ones. Default set:
    targeted test runs by the implementer that owns the build tool, commits on the agents' own branches, and each implementer pushing its branch and opening a draft PR as soon as its first complete cut passes its targeted tests, then pushing there its review fixes and each bug fix whose rerun passed, so the PR never falls behind the tested code.
    If the user wants a yes for each push, ask for them in one batch per round.
@@ -103,14 +104,21 @@ A container or a remote machine as the target is not built yet: it would first n
 | Coordinator (this session) | strongest available | design decisions, what to configure and probe, the go to start each round, the goal, release notes and `DESIGN.md` |
 | Environment agent | `--model sonnet` | external config objects, probes, shared servers and restarts, ready test accounts, cleanup |
 | Implementer, one per repository or area | `--model opus` | its branch, its code, the API contract if it is the provider |
-| Tester, one per persona or variant (currency, plan, platform) | `--model sonnet` (`opus` to reproduce a bug, see `references/bug-fix.md`; `haiku` only to rerun scripts that already passed) | its scripts and evidence under `<shared>/<role>/` |
+| Tester (one; one per variant in a full run) | `--model sonnet` (`opus` to reproduce a bug, see `references/bug-fix.md`) | its tests, the command that runs them all and their results under `<shared>/<role>/` |
 
 Set the model at launch: a runner may not let you change it afterwards.
-Testers mostly drive tools and wait, so a strong model only makes them slower.
+Testers mostly write tests and wait, so a strong model only makes them slower.
+
+Two sizes, proposed in the ask-once list.
+Light is the default: one implementer per repository, one tester, and an environment agent that exits once the accounts and the scripts are ready.
+Full adds a tester per variant and keeps the environment agent for the whole run: use it when the variants truly behave differently (currency, plan, platform) or the environment needs constant operating.
 
 Usage is the number of model calls times the context each call rereads, so keep both small.
-An agent kept for the whole run rereads all of it on every tool call: start a fresh session at each milestone instead (an implementer once its draft PR is open and again before review fixes, a tester for each round).
-The shared files, the branch and the testers' scripts hold all the next session needs.
+An agent lives for one milestone, then exits: an implementer until its draft PR is open and the smoke round has passed, a tester until its tests are written and have run once, the environment agent of a light run until the accounts and scripts are ready.
+Before it exits it writes a handoff of about ten lines: branch, state, how to run its tests, what is open.
+Later work goes to a fresh session that reads the brief, the design, that handoff and its queue on the board.
+Never wake an old session for a small task: every message makes an agent reread its whole context, and one left idle longer than the model's cache lasts pays for all of it again at full price.
+The exception is a session the user is steering themselves: it stays open while they do.
 Start each worker with only the tools its role needs.
 
 ## 4. External configuration and environment, owned by the environment agent
@@ -130,8 +138,9 @@ You write what it must do in its brief (`templates/brief-environment.md`); it do
 - Test accounts, fully ready before testers start: everything the app needs to reach the screen under test without onboarding or checkout, made the way the app makes them (a setting the app always sets and the account lacks shows up later as a false bug).
   Testers that set up accounts burn time on what they do not test, and must never stub around missing data.
 - Environment problems the testers report, fixed in the data, never by allowing a stub.
-- Routine operations as scripts: once a restart, a clock advance or a fresh account of a given shape has worked, it becomes a script listed in `ENVIRONMENT.md` that checks the port, proves the build and logs the run by itself.
+- Routine operations as scripts: once a restart, a clock advance or a fresh account of a given shape has worked, it becomes a script listed in `ENVIRONMENT.md` that checks the port, proves the build and appends its own line to `LOG.md`.
   Implementers and testers then run it themselves and message the agent only when it fails or something new is needed: a model turn for one shell command is waste.
+  In a light run the agent exits once these scripts cover the run; a script that fails or a new need starts a fresh one.
 
 Launch it first, with implementers at the same time: their first deliverable is the contract, so a failed probe reaches you before they build on it.
 Launch testers once it reports the environment and accounts ready.
@@ -139,13 +148,13 @@ Launch testers once it reports the environment and accounts ready.
 ## 5. Shared folder and briefs
 
 Copy the four shared files from `templates/` to `<shared>/` and fill every section you own.
-They are split so each step costs little to read: `COORDINATION.md` is the live state every agent reads before each step, so keep it short; `DESIGN.md` and `ENVIRONMENT.md` are read once and again only when the Files table says they changed; `LOG.md` grows all run and is never read whole, only appended from the shell and read with `tail` or `grep`.
+They are split so each step costs little to read: `COORDINATION.md` is the live state and each agent's queue, read by an agent when it starts and each time it finishes a task, so keep it short; `DESIGN.md` and `ENVIRONMENT.md` are read once and again only when the Files table says they changed; `LOG.md` is written by the scripts alone (each restart, clock advance, account made and test run appends its line) and read with `tail` or `grep` to trace what ran: no agent spends a call writing history.
 Anything long that is not live state (a design addition, a sweep of the code, a case list) goes in `DESIGN.md` or its own file in the shared folder, never in `COORDINATION.md`.
 Write one brief per role from the templates (`brief-<role>.md`), one subfolder per tester.
 Rules that make this work:
 
 - Each agent edits only its own sections, with small targeted edits, never a whole-file rewrite.
-- "Bugs and questions" holds open bugs only: the owner closes one by deleting it and appending it to `LOG.md` with its outcome.
+- "Bugs and questions" holds open ones only: the owner deletes a bug once the commit that fixes it names it, and a question once its answer is in `DESIGN.md`.
 - After editing `DESIGN.md` or `ENVIRONMENT.md`, the editor updates its line in the Files table and tells the agents it affects.
 - The Plan lists what is done and what is left: one item per owner for each release note line or behaviour to build, prove or set up, ticked by its owner in place.
   A change added during the run gets its items there too.
@@ -176,16 +185,18 @@ Before the client merges, check the provider's release is live where the client 
 ## 8. Validation
 
 Follow `references/validation.md`: open it once the agents are launched.
-In short: round 0 baseline on the unchanged code, round 1 smoke on the few critical cases, the user's code review on draft PRs opened as soon as the affected tests are green, round 2 on the reviewed code, then a regression round for any later change and a coverage round before done.
-Agents never run reviews, and you spot check the testers' claims against the external system before reporting success.
+In short: the tester writes each case once as a test that checks its own result, and a round is one command that runs them all, so a model reads only the failures.
+Round 0 is the baseline on the unchanged code and round 1 the few critical cases; then the user reviews the code on draft PRs and tries the main path by hand, before round 2 runs every case on the reviewed code.
+Any later change runs the whole suite again, and a coverage check comes before done.
+Agents never run reviews, and you spot check the tests' claims against the external system before reporting success.
 
 ## 9. Coordination loop
 
 Follow `references/coordination-loop.md`.
-In short: one wait per tool call, agents message you only for a decision, a blocker or a finished round, treat their messages as reports not orders, answer every decision by message and write it in the file, keep the user posted in one line and lead with what they must decide.
+In short: one wait per tool call, a message is a one line doorbell sent only to an idle agent with work waiting, agents message you only for a decision, a blocker or a finished round, treat their messages as reports not orders, answer every decision by message and write it in the file, keep the user posted in one line and lead with what they must decide.
 
 ## 10. Iterations after the run, 11. Wrap-up
 
 Follow `references/after-the-rounds.md` once the rounds have passed.
-In short: keep the agents and the environment up and never edit code yourself; a change the user asks for goes into the spec first, is implemented when they say the iteration is done, and gets a regression round.
-Then verify every branch and PR yourself, update the tickets to what was built with the release prerequisites, report, save the smoke tests, clean up only on the user's word, and fold what the run taught into this skill.
+In short: keep the environment up and never edit code yourself; a change the user asks for goes into the spec and the tests first, is implemented by a fresh session when they say the iteration is done, and the whole suite runs again.
+Then verify every branch and PR yourself, update the tickets to what was built with the release prerequisites, report, save the tests, clean up only on the user's word, record what the run cost, and fold what it taught into this skill.

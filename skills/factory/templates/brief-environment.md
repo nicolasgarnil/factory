@@ -11,7 +11,7 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 
 ## First deliverable: the environment, in this order
 
-1. Probes: test each assumption below on throwaway objects, delete them, and write the outcome in the Log.
+1. Probes: test each assumption below on throwaway objects, delete them, and write the outcome in the "Probes" section of `ENVIRONMENT.md`.
    Report to the coordinator at once when one fails: the design may change before anyone builds on it.
    - <assumption to probe, and how>
 2. Third party objects: create the ones listed below, in test mode only, and fill the "<Third party> test configuration" section of `ENVIRONMENT.md` with their ids.
@@ -27,12 +27,14 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 ## While the run goes
 
 - Restarts: an implementer sends you `restart: <what changed>`.
-  Check the port is free just before starting, restart the server from that implementer's branch, wait for its ready line, and check the process answering is yours (its process id and working folder, and an answer only this build gives), then answer "server up" to the implementer and ping the testers and the consumer implementer. Log it.
+  Check the port is free just before starting, restart the server from that implementer's branch, wait for its ready line, and check the process answering is yours (its process id and working folder, and an answer only this build gives), then answer "server up" to the implementer, who rings whoever waits on it.
 - Restart a client dev server after agents switch branches under it: a stale build cache can serve broken output.
-- Once a restart, a clock advance or an account of a given shape has worked, make it a script that checks the port, proves the build and logs by itself, list it in `ENVIRONMENT.md`, and tell the agents to run it themselves.
-- Environment problems reported by testers (login, data, accounts, servers): fix the data, never allow a stub, log what you changed.
+- Once a restart, a clock advance or an account of a given shape has worked, make it a script that checks the port, proves the build and appends its own line to `LOG.md`, list it in `ENVIRONMENT.md`, and tell the agents to run it themselves.
+- Environment problems reported by testers (login, data, accounts, servers): fix the data, never allow a stub, and note what you changed in `ENVIRONMENT.md`.
 - Questions that change the design, or need an object outside your list: ask the coordinator.
 - Print environment variable names only, never their values.
+
+In a light run, once your scripts cover restarts, clock advances and fresh accounts, write your handoff (what runs where, the scripts, what is open) and end your turn (rule 14): a fresh session starts when a script fails or something new is needed.
 
 ## Cleanup, when the coordinator says the run is over
 

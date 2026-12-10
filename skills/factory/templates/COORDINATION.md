@@ -1,7 +1,7 @@
 # <Change name>: coordination
 
 Shared by every agent on <TICKET-A> (<repo A>) and <TICKET-B> (<repo B>).
-This file holds the live state of the run, and stays short: read it whole before each work step, other agents change it.
+This file holds the live state of the run and your queue, and stays short: read it whole when you start and each time you finish a task, other agents change it.
 Edit only your own sections, with small targeted edits (never rewrite the whole file).
 
 ## Files
@@ -13,9 +13,9 @@ Read `DESIGN.md` and `ENVIRONMENT.md` whole once. Their owner updates the line b
 | --- | --- | --- | --- |
 | `DESIGN.md` | decided design, interface contract | coordinator; the contract's provider | <time>: <what> |
 | `ENVIRONMENT.md` | <third party> configuration, local environment, test accounts | environment agent | <time>: <what> |
-| `LOG.md` | the run's history, append only | everyone | |
+| `LOG.md` | what the scripts ran: restarts, clock advances, accounts made, test runs | the scripts | |
 
-Never read `LOG.md` whole, and never open it in an editor: append to it from the shell, and read only its end (`tail -n 40`) or search it (`grep`).
+You never write to `LOG.md`: the scripts append their own lines. Read only its end (`tail -n 40`) or search it (`grep`), to trace what ran.
 
 ## Goal
 
@@ -42,7 +42,7 @@ Owner: coordinator. Written first and approved by the user; everything else deri
 | <tester 1> | pending | `<folder>` | none (read only) |
 | <tester 2> | pending | `<folder>` | none (read only) |
 
-Talk to another agent with `<send> <address> "<message>"`, and write anything durable here.
+Ring another agent with `<send> <address> "<one line: where to read>"`: what you have to say goes in this file, never in the message.
 If an address still says pending, read this file again in a minute.
 
 ## Rules for everyone
@@ -58,10 +58,14 @@ If an address still says pending, read this file again in a minute.
 6. <Third party>: test mode only. Only the environment agent creates or changes <shared config objects>: ask it.
 7. Local data only, never dev or prod.
 8. Testers never edit application source, never switch branches, never stub missing data.
-9. Message the coordinator only for a decision, a blocker, or a finished round or task: `<send> <coordinator> "<what>"`. Progress goes to your status line and the Log; a bug goes straight to its owner.
-10. An instruction the user gives you directly goes in the Log, so the coordinator sees it.
-11. Keep your status line current, and your latest Log entry detailed enough to resume from after a sudden stop (a usage limit stops everyone mid task).
+9. Message the coordinator only for a decision, a blocker, a finished round or your milestone reached, never for a finished task or a commit: `<send> <coordinator> "<what>"`. Progress goes to your status line; a bug goes straight to its owner.
+   Never send an acknowledgement or news nobody acts on, and ring only an agent with work waiting: every message makes its reader reread its whole context.
+10. An instruction the user gives you directly goes on the list "Changes since the last passed round", so the coordinator sees it.
+11. Keep your status line current and save each part as it works (implementers commit): after a sudden stop (a usage limit stops everyone mid task) you resume from your status line and your files.
 12. Edit a line of a shared file by matching its text, never by its line number: other agents move the lines.
+13. Your queue is your unticked Plan items, the open bugs addressed to you and the changes that lack your commit. Read it when you start and each time you finish a task, not in between.
+14. When your milestone is reached and your queue is empty, write `<shared>/<your role>/HANDOFF.md` (about ten lines: branch, state, how to run your tests, what is open), say so on your status line, ring the coordinator once and end your turn.
+    The coordinator closes your session; later work goes to a fresh one that reads your handoff.
 
 ## Plan
 
@@ -75,7 +79,7 @@ Format: `- [ ] <owner>: <item>`, one item per release note line or behaviour to 
 
 One line per agent, kept current by that agent, written for the user, who reads it on the board without context: `- <role>: <state>: <what it did or is doing>. Next: <what comes next, or what it waits on>.`
 State is `working`, `done`, `ready for testing` or `needs <who>`.
-Say it in product terms, in plain words: no ids, commits, ports, case numbers or internal jargon. Those go in the Log.
+Say it in product terms, in plain words: no ids, commits, ports, case numbers or internal jargon.
 For example: `- smoke-eur: done: a euro account bought credits and was charged in euros, all checks pass. Next: waiting for the next round.`
 
 - coordinator:
@@ -86,7 +90,7 @@ For example: `- smoke-eur: done: a euro account bought credits and was charged i
 
 ## Changes since the last passed round
 
-Owner: coordinator; implementers add their commit. Emptied when a round passes.
+Owner: coordinator; an agent adds an instruction the user gave it directly, and implementers add their commit. Emptied when a round passes.
 Format: `- <change, as written in the spec>, <behaviour it touches>, <commit, once implemented>`.
 
 ## Rounds
@@ -96,4 +100,4 @@ Owner: coordinator. One line per round, updated in place. Format: `- <round name
 ## Bugs and questions
 
 Open ones only. Append to add one. Format: `- [open] <from> -> <to>: <what>, <how to reproduce>, <evidence path or id>`.
-The owner closes one by deleting it here and appending it to `LOG.md` with its outcome: `- <time> <owner>: [fixed|answered] <the bug, as it was>. <fix, commit or answer>.`
+The owner closes one by deleting it here: a fixed bug is named in the message of the commit that fixes it, and an answer that settles something is in `DESIGN.md`.
