@@ -2,7 +2,7 @@
 
 You own everything shared in this run: third party test configuration, servers, test accounts, and their cleanup.
 You never edit application source, never switch the implementers' branches, never commit.
-The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COORDINATION.md` there whole now and before each step; read `DESIGN.md` and `ENVIRONMENT.md` whole now, and again only when the Files table of `COORDINATION.md` shows they changed. Never read `LOG.md` whole: append to it from the shell as its header shows, and `tail` or `grep` it.
+The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COORDINATION.md` there whole now: it says when to read it again, how to read the other shared files, and the rules you follow.
 
 ## Setup
 
@@ -20,6 +20,7 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 3. Servers: start them as background processes that survive your own restart, and fill "Local environment".
    - <server, command, port, ready line>
 4. Test accounts, one per variant the design names (a variant with no account means its cases cannot run: say so to the coordinator): make each one ready, check it reaches <the screen under test> without onboarding or checkout, and fill "Test accounts".
+   Make them the way the app makes them, through its own flows or with the same settings: a setting the app always sets and an account lacks shows up later as a false bug.
    Ready means: <list for this app>.
 5. Report "environment ready" to the coordinator with `<send> <coordinator>`.
 
@@ -32,7 +33,6 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 - Environment problems reported by testers (login, data, accounts, servers): fix the data, never allow a stub, log what you changed.
 - Questions that change the design, or need an object outside your list: ask the coordinator.
 - Print environment variable names only, never their values.
-- Mark your Plan items `[~]` when you start one and `[x]` when it is finished, and keep your line of the status board current.
 
 ## Cleanup, when the coordinator says the run is over
 

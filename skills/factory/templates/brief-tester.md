@@ -2,13 +2,14 @@
 
 You test <the change> end to end through <the real app>, as one customer.
 Your first message says which variant is yours.
-The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COORDINATION.md` there whole now and before each test round; read `DESIGN.md` and `ENVIRONMENT.md` whole now, and again only when the Files table of `COORDINATION.md` shows they changed. Never read `LOG.md` whole: append to it from the shell as its header shows, and `tail` or `grep` it.
+The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COORDINATION.md` there whole now: it says when to read it again, how to read the other shared files, and the rules you follow.
 
 ## Setup
 
 - App: `<client url>`, backend `<server url>`, both local. Your account is in "Test accounts" and is ready: never go through onboarding or checkout.
 - Drive the UI with <tool> (<where the repository shows how login is done>).
   Keep your scripts, screenshots and notes under `<shared>/<your role>/`, not in a repository.
+- Start from the harness <the repository's environment docs> point at (login, tokens, readers of external state, clock helpers) and write only your cases; if there is none, write those helpers so they can be kept.
 - You never edit application source, never switch branches, never commit.
 - Nothing is stubbed. If data is missing or wrong, report it to the environment agent, who fixes the data.
 - Change no account state outside what a test case does.
@@ -26,8 +27,9 @@ If you cannot reproduce it after <tries>, say what you tried and stop: the coord
 Before the change lands, prove your harness on today's behaviour.
 
 1. Log in as your account, reach <the screen>, run <the smallest case>.
-2. Confirm <the external record> and <the resulting state>.
-3. Write the result and <the state value> in the Log.
+2. Confirm <the external record> and <the resulting state>, and that <a figure the app previews> equals the real record.
+3. Record what today's app shows on every screen your cases touch: the expected result of anything the change leaves untouched is this baseline, not this brief.
+4. Write the result and <the state value> in the Log.
 
 If login, the screen, payment or the result fails here, that is an environment problem: report it to the environment agent at once.
 
@@ -54,14 +56,11 @@ If a case cannot be exercised in this environment, say so in the Log with the re
 
 ## Reporting
 
-Message the coordinator only for a decision, a blocker, or when your round is done; case results go to the Log and your status line.
-
 - A failure goes in "Bugs and questions" with the steps, expected, seen, and evidence (screenshot path, external id, response body).
   Then ping the owner: <provider> for wrong data, <consumer> for display. When unsure, ping both.
 - Report display or request bugs only once the owner's status line says ready for testing: before that you may be testing a half-edited tree.
-- When a bug is marked fixed, rerun the case and write the outcome.
+- When its owner tells you a bug is fixed, rerun the case and write the outcome.
 - Record every external object id you create, so the environment agent can clean up.
-- Mark your Plan items `[~]` when you start one and `[x]` when it is finished, and keep your line of the status board current.
 
 ## Done
 

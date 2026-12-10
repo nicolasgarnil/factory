@@ -1,8 +1,7 @@
 # <Change name>: environment
 
 Owner: environment agent.
-Read it whole once, and again when its line in the Files table of `COORDINATION.md` shows a newer change.
-After editing it, update that line and tell the agents it affects with `<send>`.
+After editing this file, update its line in the Files table of `COORDINATION.md` and tell the agents it affects with `<send>`.
 
 ## <Third party> test configuration
 

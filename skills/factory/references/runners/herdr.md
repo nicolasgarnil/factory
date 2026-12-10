@@ -12,7 +12,7 @@ Check `herdr-app commands` for the exact argument names before each new command.
 | Who works where | `hc ls --table` |
 | Start an agent | see "Layout and launch" |
 | Message an agent | `hc send <t> "<text>"`; the agent receives it wrapped in `<hc from="tNN">` |
-| Wait for messages | `hc wait --children any --timeout 560`, foreground, one per tool call |
+| Wait for messages | `hc wait <a working agent> --timeout 560`, foreground, one per tool call (`--children` sees no agent started through `herdr-app`) |
 | Read an agent's screen | `hc read --lines 0 <t>` (visible screen), `--lines 100` for history |
 | Background process | `hc run --bg --outlive-parent --name <name> --cwd <folder> <command>` (without `--outlive-parent` it dies with the agent that started it), then `hc wait <name> --output "<ready line>"`, `hc read <name> --lines 50` |
 | Stop what you started | `hc kill <t>; hc rm <t>` |
@@ -27,8 +27,7 @@ In briefs and the shared files, `<send> <address>` becomes `hc send <t>`.
 - A worker started with the user's whole configuration carries every connector in its context on each call: launch testers and the environment agent with `--strict-mcp-config` and only the servers the role needs.
 - To shrink a long session at a milestone, start a new agent in the same folder with a one-line task that points at its brief, its status line and its latest Log entry, then close the old one.
   `/compact` reaches a running agent only as typed keys (`hc keys`), while it is idle.
-- Agents started through `herdr-app` are not hc children of the coordinator: `hc wait --children` gets no notice when one blocks or exits.
-  Read the status board and each worker's screen between waits.
+- Agents started through `herdr-app` are not hc children of the coordinator, so no wait tells you when one blocks or exits: read the status board and each worker's screen between waits.
 - A foreground `hc wait` moves to the background when the person types: start no second wait until it reports.
 - An agent whose screen shows its turn done with a shell still running has stalled on a background command that never returned: after a few minutes, message it to stop that shell and read what it left.
 - `hc wait <t>` on an agent that is already idle returns at once: wait on an agent that is working, or end the turn when only the user can move things.
@@ -94,15 +93,3 @@ herdr-app do tab.new '{"name":"board","space":"<run space>","mod":"factory-board
 An agent table row that says it is not part of the run is left off the board.
 
 After launch, `herdr-app ls` maps each pane to its terminal id: write the ids in the agents table, then `hc read --lines 0 <t>` on each to check it is not stuck on a trust or permission dialog.
-
-## Container and remote targets
-
-TODO: not tried yet. What the manuals offer:
-
-- Add the target once: `hc machine add` (SSH, or `--via <cmd>` for a container shell such as `docker exec -i <container> sh -c`); `hc machine ls` lists them.
-- Start agents there: `herdr-app do space.new --machine <machine> --folder <path on the target> ...`; tabs and splits of that space stay on the target, so the layout above applies unchanged.
-- Background processes and short commands: `hc run --bg --on <machine> --cwd <path> ...`, `hc exec --on <machine> ...`.
-- Shared file: put it on the target. Read and edit it from here with `hc file read --on <machine>` and `hc file edit --on <machine>`, or run the coordinator on the target too.
-- Addresses become `<machine>/tNN`: use that full form in the agents table and in every `hc send`.
-- Layout: a coordinator here cannot sit in a space on the target, so the "coordinator in its own tab of the same space" layout holds only when the coordinator runs on the target too.
-- The `docker exec` form of `--via` is inferred from the manual's WSL example, not tried.

@@ -7,7 +7,7 @@ Edit only your own sections, with small targeted edits (never rewrite the whole 
 ## Files
 
 The run's other files sit next to this one.
-Their owner updates the line below whenever the file changes; when a time moved since you last read that file, read it again.
+Read `DESIGN.md` and `ENVIRONMENT.md` whole once. Their owner updates the line below whenever the file changes; when a time moved since you last read that file, read it again.
 
 | File | Holds | Owner | Changed |
 | --- | --- | --- | --- |
@@ -53,14 +53,15 @@ If an address still says pending, read this file again in a minute.
 2. Never commit or revert: <files that must survive, per checkout>.
 3. <Build tool>: only <implementer> runs it, one run at a time, always targeted.
 4. <Shared servers and ports> belong to the environment agent. Nobody else starts or stops them.
-   To get new code running, run `<send> <environment> "restart: <what changed>"` and run nothing heavy until the answer "server up".
+   To get new code running, run `<send> <environment> "restart: <what changed>"` and run nothing heavy until the answer "server up". Once `ENVIRONMENT.md` lists a restart script, run that instead.
 5. Do not start other agents.
 6. <Third party>: test mode only. Only the environment agent creates or changes <shared config objects>: ask it.
 7. Local data only, never dev or prod.
 8. Testers never edit application source, never switch branches, never stub missing data.
-9. When done or stuck, report to the coordinator: `<send> <coordinator> "<result or blocker>"`.
+9. Message the coordinator only for a decision, a blocker, or a finished round or task: `<send> <coordinator> "<what>"`. Progress goes to your status line and the Log; a bug goes straight to its owner.
 10. An instruction the user gives you directly goes in the Log, so the coordinator sees it.
 11. Keep your status line current, and your latest Log entry detailed enough to resume from after a sudden stop (a usage limit stops everyone mid task).
+12. Edit a line of a shared file by matching its text, never by its line number: other agents move the lines.
 
 ## Plan
 

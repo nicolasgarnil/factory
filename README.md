@@ -34,5 +34,5 @@ The skill needs a tool that starts interactive agent sessions you can watch and 
 ## Layout
 
 - `skills/factory/SKILL.md`: the procedure.
-- `skills/factory/references/`: the coordination loop and the runner files.
+- `skills/factory/references/`: the coordination loop, validation, what follows the rounds, the bug fix variant and the runner files.
 - `skills/factory/templates/`: the coordination file and one brief per role.

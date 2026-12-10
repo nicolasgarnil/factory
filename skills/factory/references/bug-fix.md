@@ -23,7 +23,7 @@ Use the factory only for a bug that needs the real app, several systems or a tes
    No backfill job unless the user asks for one.
 7. Validation, lighter:
    - round 1, smoke: the reproduction case now passes, and the failing test is green;
-   - draft PR and the user's code review, as in `SKILL.md` section 8;
+   - draft PR and the user's code review, as in `references/validation.md`;
    - round 2: the cases next to the changed path (the same flow with other inputs, and what the fix could break), usually three to five, on the reviewed code.
    There is no coverage round beyond the release note and these cases.
 8. Wrap-up adds the repair list for the affected data to the release prerequisites, and the root cause to the ticket.
