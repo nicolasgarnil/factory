@@ -9,9 +9,10 @@ Use the factory only for a bug that needs the real app, several systems or a tes
    There is no design to settle yet: the root cause comes first, from the run.
 2. Release notes: usually one line per audience, "X no longer happens", plus what support tells the customers who were affected.
    Approve them with the user as for any run.
-3. Team: one implementer and one tester.
-   Launch the tester on Opus for the reproduction: turning a vague customer report into steps that show the bug takes exploration and judgement.
-   Once the bug is reproduced and its steps are a test that checks itself, the later rounds run on Sonnet: relaunch the tester or start a new one on its scripts.
+3. Team: one implementer and one tester, each in two short sessions.
+   Reproducing: launch the tester on Opus only when the report is vague (turning it into steps that show the bug takes exploration and judgement); when the ticket already holds a reproduction, launch it on Sonnet.
+   The reproducing session exits once round 0 is reported; a fresh tester on Sonnet writes the cases and runs the rounds, starting from that report and its scripts.
+   The implementer's first session reads the code path, writes the failing tests and the root cause, and exits; once the user approves the fix, a fresh implementer builds it from `DESIGN.md`.
    The new tester's brief names the Plan items it takes over, so it ticks them: a replacement does not know its predecessor's items are now its own.
    An environment agent only when the setup is heavy (third party config, several servers, test clocks); otherwise the tester prepares its own account and the implementer runs the server, and the briefs say so.
 4. Round 0 is the reproduction: the tester reproduces the bug through the real app on the unchanged code, with evidence (what the UI showed, the external record, the resulting state).

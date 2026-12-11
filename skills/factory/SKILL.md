@@ -94,6 +94,8 @@ Write findings straight into the shared files: design findings in `DESIGN.md`, e
 - Test data: accounts that match every test case.
 - What already sits where the change lands: a section, menu row or endpoint with the same name or purpose on that screen. Found late, it reopens the design mid run.
 - Who each permission the design names really admits: read the check, not its name, before the release notes say who sees the change.
+- That the environment will hold for the whole run: every third party key the scripts use answers a read (for example `stripe customers list --limit 1` with that exact key), each forwarder is alive and forwarding, and a shared server's owning run is not about to close (read the end of its log and its board).
+  A broken key or a server that vanishes mid run costs a relaunched agent and a stalled round.
 
 A container or a remote machine as the target is not built yet: it would first need the checkouts, the stack, the secrets and seeded test accounts provisioned there by script.
 
@@ -114,7 +116,10 @@ Light is the default: one implementer per repository, one tester, and an environ
 Full adds a tester per variant and keeps the environment agent for the whole run: use it when the variants truly behave differently (currency, plan, platform) or the environment needs constant operating.
 
 Usage is the number of model calls times the context each call rereads, so keep both small.
+About three quarters of a run is context reread from cache: what one call adds, every later call of that session pays for again.
+So a session's context should stay small for its whole life, which the rules on reading narrowly, printing only failures and batching commands ("Rules for everyone") are for, and a milestone should be short.
 An agent lives for one milestone, then exits: an implementer until its draft PR is open and the smoke round has passed, a tester until its tests are written and have run once, the environment agent of a light run until the accounts and scripts are ready.
+Split a milestone that reads a lot before it writes: a root cause (or a contract) is its own milestone, and the build starts in a fresh session from what `DESIGN.md` says, not from the reading that led there.
 Before it exits it writes a handoff of about ten lines: branch, state, how to run its tests, what is open.
 Later work goes to a fresh session that reads the brief, the design, that handoff and its queue on the board.
 Never wake an old session for a small task: every message makes an agent reread its whole context, and one left idle longer than the model's cache lasts pays for all of it again at full price.
@@ -172,6 +177,10 @@ Layout the user wants: one workspace for the effort, you in your own view, each 
 Put the first task in the launch itself: a message sent while an agent is still starting can be lost.
 The launch prompt is one line: role, brief path, how to report (`<send> <your address>`).
 Record every agent's address in the agents table right after launch, then read each screen to check none is stuck on a permission or trust prompt.
+
+Then hand over to a fresh coordinator: this session carries the whole pre-flight and design conversation, and every wait and decision of the run would reread it.
+Write `<shared>/coordinator/HANDOFF.md` (about twenty lines: the decisions the user took and why, what you promised them, what is open, the go-aheads), start a fresh coordinator on the strongest model in a `coordinator` tab with a one line task that points at this skill, that handoff and `COORDINATION.md`, give the agents its address in the agents table, tell the user to talk to it there, and close this session.
+Anything the run needs from the design conversation belongs in `DESIGN.md` or the handoff, never only in your context.
 
 ## 7. Contract first
 

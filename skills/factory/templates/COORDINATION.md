@@ -67,6 +67,8 @@ If an address still says pending, read this file again in a minute.
     Before you start a Plan item, mark it `[~]` in place; the moment it is finished, mark it `[x]`. The user follows the run on the board, which shows only these marks: work you do on an unmarked item is invisible.
 14. When your milestone is reached and your queue is empty, write `<shared>/<your role>/HANDOFF.md` (about ten lines: branch, state, how to run your tests, what is open), say so on your status line, ring the coordinator once and end your turn.
     The coordinator closes your session; later work goes to a fresh one that reads your handoff.
+15. Keep your context small, since every later call rereads it: read a line range (`sed -n`, `grep -n`) rather than a whole file, run checks so they print only failures and a summary (pipe to `tail` or `grep`), and send any output longer than about a hundred lines to a file you then search.
+16. Batch: one command that runs several reads, checks or scripts in a row costs one call; a call per step costs a reread of your whole context each.
 
 ## Plan
 
