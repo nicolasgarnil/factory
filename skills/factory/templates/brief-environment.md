@@ -11,6 +11,8 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 
 ## First deliverable: the environment, in this order
 
+Before you start each Plan item of yours, mark it `[~]` in `COORDINATION.md`, and `[x]` when it is finished (rule 13): the board shows only these marks.
+
 1. Probes: test each assumption below on throwaway objects, delete them, and write the outcome in the "Probes" section of `ENVIRONMENT.md`.
    Report to the coordinator at once when one fails: the design may change before anyone builds on it.
    - <assumption to probe, and how>

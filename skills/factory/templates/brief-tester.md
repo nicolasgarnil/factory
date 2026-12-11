@@ -24,6 +24,8 @@ If you cannot reproduce it after <tries>, say what you tried and stop: the coord
 
 ## Round 0: baseline, now
 
+Before you start each Plan item of yours, mark it `[~]` in `COORDINATION.md`, and `[x]` when it is finished (rule 13): the board shows only these marks.
+
 Before the change lands, prove your harness on today's behaviour.
 
 1. Log in as your account, reach <the screen>, run <the smallest case>.

@@ -12,6 +12,8 @@ The coordinator is `<coordinator>`. The shared folder is `<shared>/`. Read `COOR
 
 ## First deliverable
 
+Before you start each Plan item of yours, mark it `[~]` in `COORDINATION.md`, and `[x]` when it is finished (rule 13): the board shows only these marks.
+
 <Provider only:> Before any implementation, finalise the "Interface contract" section of `DESIGN.md` (exact names, types, nullability, errors, compatibility with released clients), mark it FINAL, and tell <consumer> and the coordinator with `<send>`.
 <Consumer only:> Until the contract is FINAL, read the current code and prepare the structure against the PROPOSAL; then align on FINAL.
 

@@ -64,6 +64,7 @@ If an address still says pending, read this file again in a minute.
 11. Keep your status line current and save each part as it works (implementers commit): after a sudden stop (a usage limit stops everyone mid task) you resume from your status line and your files.
 12. Edit a line of a shared file by matching its text, never by its line number: other agents move the lines.
 13. Your queue is your unticked Plan items, the open bugs addressed to you and the changes that lack your commit. Read it when you start and each time you finish a task, not in between.
+    Before you start a Plan item, mark it `[~]` in place; the moment it is finished, mark it `[x]`. The user follows the run on the board, which shows only these marks: work you do on an unmarked item is invisible.
 14. When your milestone is reached and your queue is empty, write `<shared>/<your role>/HANDOFF.md` (about ten lines: branch, state, how to run your tests, what is open), say so on your status line, ring the coordinator once and end your turn.
     The coordinator closes your session; later work goes to a fresh one that reads your handoff.
 
