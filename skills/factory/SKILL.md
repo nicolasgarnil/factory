@@ -102,7 +102,7 @@ A container or a remote machine as the target is not built yet: it would first n
 | Role | Model | Owns |
 | --- | --- | --- |
 | Coordinator (this session) | strongest available | design decisions, what to configure and probe, the go to start each round, the goal, release notes and `DESIGN.md` |
-| Environment agent | `--model sonnet` | external config objects, probes, shared servers and restarts, ready test accounts, cleanup |
+| Environment agent | `--model sonnet` | external config objects, probes, shared servers and restarts, ready test accounts, and the closing of the run, by a fresh session |
 | Implementer, one per repository or area | `--model opus` | its branch, its code, the API contract if it is the provider |
 | Tester (one; one per variant in a full run) | `--model sonnet` (`opus` to reproduce a bug, see `references/bug-fix.md`) | its tests, the command that runs them all and their results under `<shared>/<role>/` |
 
@@ -199,4 +199,6 @@ In short: one wait per tool call, a message is a one line doorbell sent only to 
 
 Follow `references/after-the-rounds.md` once the rounds have passed.
 In short: keep the environment up and never edit code yourself; a change the user asks for goes into the spec and the tests first, is implemented by a fresh session when they say the iteration is done, and the whole suite runs again.
-Then verify every branch and PR yourself, update the tickets to what was built with the release prerequisites, report, save the tests, clean up only on the user's word, record what the run cost, and fold what it taught into this skill.
+Closing is delegated and takes minutes: on the user's word, a fresh session of the environment role verifies the PRs, brings the tickets to what was built, posts the tests, stops the servers and the agents and records what the run cost, while you tell the user what is left for them.
+It deletes test data only if they ask for it.
+You then read its report, check two of its claims, and fold what the run taught into this skill.

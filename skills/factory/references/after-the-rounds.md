@@ -22,15 +22,32 @@ If the user changes a branch through a session of their own, its implementer rea
 
 ## Wrap-up
 
-1. Collect from each agent its commits and its list of what is left open.
-2. Verify each branch yourself: every commit is pushed to its draft PR, the PR description matches what was built, the files that had to stay untouched are still uncommitted.
-3. Check the definition of done against the evidence, not against the agents' summaries.
-4. Update each ticket so it describes what was built, not what was planned, and add the release prerequisites (migrations, config objects to create in live, flags, order of releases).
-   Finalise the release notes from what was built and proven: drop or reword any line a test did not prove, and post them on the tickets.
-5. Report to the user, in this order: release prerequisites, the final release notes, then the result with its evidence, what the environment could not test, the agents' open items passed on unfiltered, the decisions waiting for them (copy, marking the PRs ready for review), and what is still running locally.
-6. Save the smoke tests on each ticket as a comment, for whoever touches this code next, built from the testers' `report.md`: per variant, the cases with their outcome and external record ids, the accounts and setup they needed, how to rerun them, and the bugs found with their fixing commit.
-   Scripts that live only in the shared folder are lost with it: attach them, or write the steps in the comment.
-   Helpers any next run would reuse (login, tokens, readers of external state, clock advances, account creation) go into the repository's environment docs or skill, so the next run's testers write only their cases.
-7. Clean up only what the run started, and only once the user has said the iteration is finished: the environment agent deletes test objects it and the testers created (their ids are in `LOG.md`, written by the scripts that made them) and stops its servers; you stop the agents, and close the workspace if the user agrees.
-8. Record what the run cost as one line in `references/runs.md`: size, wall clock, usage per role, rounds, and the bugs found and by whom.
-9. Fold what the run taught into the step of this skill where it applies, so the next run does it right; never as a separate list of problems.
+Closing takes minutes, because nothing is left for it that could be written when it happened:
+
+- A design point that differs from its ticket is marked as such in `DESIGN.md` when it is written, and `DESIGN.md` keeps a "Release prerequisites" section from the day the design names one.
+- Each tester's `report.md` is ready to post on its ticket when its tests have run.
+- The environment's scripts include one that stops every server the run started, and nothing else.
+
+You do not close the run in your own session: its context is the longest of the run, and closing is mechanical work.
+On the user's word that the iteration is finished, do two things at once.
+Tell the user what is left for them, from what you already hold: the release prerequisites, the decisions that wait, what the environment could not test.
+Start a fresh session of the environment role, on its usual model, with the "Closing" section of its brief as its task and access to the tracker and the code host.
+
+It closes the run and reports once, in ten lines at most:
+
+1. It verifies each branch and PR: every commit is pushed, the PR description matches what was built, the files that had to stay untouched are still uncommitted.
+2. It brings each ticket to what was built, from the marked points of `DESIGN.md`, with the release prerequisites and the release notes, and posts each tester's `report.md` on its ticket as a comment, for whoever touches this code next.
+   Scripts that live only in the shared folder are lost with it: the comment carries the steps.
+3. It stops what the run started: the servers through the stop script, then the agents still open.
+   It starts nothing to close: a server of the run that is already down stays down.
+   Closing deletes no data: test accounts, third party test objects and the local database stay, since the user or another run may still use them.
+   It deletes them only when the user asks for it, by the ids the scripts recorded in `LOG.md`, and never the config objects the change needs in that test account (prices, offers): those are its setup, listed in the release prerequisites.
+4. It records what the run cost as one line in `references/runs.md`: size, wall clock, usage per role, rounds, and the bugs found and by whom.
+
+Your own part is what needs judgement, and it is short:
+
+1. Before the closing starts: the release notes hold only lines a test proved (the coverage round mapped them), and the definition of done holds against the evidence, not against the agents' summaries.
+2. After its report: read two of its claims yourself (a ticket, a PR), then tell the user the result with its evidence, the agents' open items unfiltered, and what still runs locally.
+3. Close the workspace if the user agrees.
+4. Fold what the run taught into the step of this skill where it applies, so the next run does it right; never as a separate list of problems.
+   Helpers any next run would reuse (login, tokens, readers of external state, clock advances, account creation) go into the repository's environment docs or skill, through a change of their own.
