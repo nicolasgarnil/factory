@@ -28,6 +28,8 @@ Before you start each Plan item of yours, mark it `[~]` in `COORDINATION.md`, an
 
 ## While the run goes
 
+- Every check and script waits for a condition (the page left login, the record exists, the event arrived), never for a fixed time: a fixed wait is either too short on a cold server or wasted on a warm one.
+- Before the first probe, check that each external CLI the scripts need answers (for example a read on the third party's test account): an expired login found mid run stops every account script.
 - Restarts: an implementer sends you `restart: <what changed>`.
   Check the port is free just before starting, restart the server from that implementer's branch, wait for its ready line, and check the process answering is yours (its process id and working folder, and an answer only this build gives), then answer "server up" to the implementer, who rings whoever waits on it.
 - Restart a client dev server after agents switch branches under it: a stale build cache can serve broken output.

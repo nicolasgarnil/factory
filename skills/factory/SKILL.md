@@ -72,6 +72,7 @@ Ask only what you cannot find out yourself, as one numbered list, each item with
 1. Shared folder path (default `~/workspace/<change-slug>/`, outside every repository).
 2. Name of the run's own new workspace in the runner (default: a friendly human name, never a ticket id); never reuse the workspace you sit in.
 3. Size, roles and models (default: the light size, implementers on Opus, the tester on Sonnet, see section 3).
+   Say which model this session runs on: the coordinator is this session, and a long conversation before the run makes every coordinator turn costly. When it is not the strongest model, or already long, propose a fresh session started on the strongest model.
 4. Standing go-aheads for this run, since the user's standing rules (their CLAUDE.md and memory) may require explicit ones. Default set:
    targeted test runs by the implementer that owns the build tool, commits on the agents' own branches, and each implementer pushing its branch and opening a draft PR as soon as its first complete cut passes its targeted tests, then pushing there its review fixes and each bug fix whose rerun passed, so the PR never falls behind the tested code.
    If the user wants a yes for each push, ask for them in one batch per round.
